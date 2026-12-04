@@ -1,5 +1,6 @@
 package com.rideup.service;
 
+import com.rideup.entity.Admin;
 import com.rideup.dto.request.CreateReportRequest;
 import com.rideup.dto.response.ReportResponse;
 import com.rideup.entity.Booking;
@@ -126,7 +127,8 @@ public class ReportService {
             throw AppException.conflict("Khiếu nại đã được xử lý trước đó");
         }
 
-        User admin = userRepository.findById(adminId)
+        Admin admin = userRepository.findById(adminId)
+            .filter(Admin.class::isInstance).map(Admin.class::cast)
             .orElseThrow(() -> AppException.notFound("Không tìm thấy Admin"));
         report.setStatus(decision);
         report.setHandledBy(admin);

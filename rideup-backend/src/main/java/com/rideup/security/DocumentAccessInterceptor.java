@@ -1,6 +1,6 @@
 package com.rideup.security;
 
-import com.rideup.repository.DriverProfileRepository;
+import com.rideup.repository.DriverRepository;
 import com.rideup.repository.ReportRepository;
 import com.rideup.repository.VehicleRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,7 +22,7 @@ public class DocumentAccessInterceptor implements HandlerInterceptor {
         "cccd-front-", "cccd-back-", "gplx-", "vehicle-reg-", "report-evidence-"
     );
 
-    private final DriverProfileRepository driverProfileRepository;
+    private final DriverRepository driverRepository;
     private final VehicleRepository vehicleRepository;
     private final ReportRepository reportRepository;
 
@@ -44,7 +44,7 @@ public class DocumentAccessInterceptor implements HandlerInterceptor {
             .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
         String userId = user.getUsername();
         if (isAdmin
-                || driverProfileRepository.ownsDocument(userId, path)
+                || driverRepository.ownsDocument(userId, path)
                 || vehicleRepository.ownsDocument(userId, path)
                 || reportRepository.isEvidenceParticipant(path, userId)) {
             return true;

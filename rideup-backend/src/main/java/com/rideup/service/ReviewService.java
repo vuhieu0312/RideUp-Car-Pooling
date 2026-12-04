@@ -1,10 +1,11 @@
 package com.rideup.service;
 
+import com.rideup.entity.Customer;
 import com.rideup.exception.AppException;
 import com.rideup.dto.request.CreateReviewRequest;
 import com.rideup.dto.response.ReviewResponse;
 import com.rideup.entity.Booking;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.Review;
 import com.rideup.entity.Trip;
 import com.rideup.entity.User;
@@ -12,7 +13,7 @@ import com.rideup.enums.BookingStatus;
 import com.rideup.enums.NotificationType;
 import com.rideup.enums.TripStatus;
 import com.rideup.repository.BookingRepository;
-import com.rideup.repository.DriverProfileRepository;
+import com.rideup.repository.DriverRepository;
 import com.rideup.repository.ReviewRepository;
 import com.rideup.repository.TripRepository;
 import com.rideup.repository.UserRepository;
@@ -37,12 +38,13 @@ public class ReviewService {
     TripRepository tripRepository;
     BookingRepository bookingRepository;
     UserRepository userRepository;
-    DriverProfileRepository driverProfileRepository;
+    DriverRepository driverRepository;
     RealtimeService realtimeService;
 
     @Transactional
     public ReviewResponse createReview(String userId, String tripId, CreateReviewRequest req) {
-        User customer = userRepository.findById(userId)
+        Customer customer = userRepository.findById(userId)
+            .filter(Customer.class::isInstance).map(Customer.class::cast)
             .orElseThrow(() -> AppException.notFound("Không tìm thấy khách hàng"));
 
         Trip trip = tripRepository.findById(tripId)
@@ -64,13 +66,12 @@ public class ReviewService {
             throw AppException.conflict("Bạn đã đánh giá chuyến này rồi");
         }
 
-        User driver = trip.getDriver();
-        DriverProfile profile = driverProfileRepository.findByUserId(driver.getId())
+        Driver driver = driverRepository.findById(trip.getDriver().getId())
             .orElseThrow(() -> AppException.notFound("Tài xế chưa có hồ sơ"));
 
         Review review = Review.builder()
             .trip(trip)
-            .driver(profile)
+            .driver(driver)
             .customer(customer)
             .rating(req.getRating())
             .comment(req.getComment())
@@ -78,12 +79,12 @@ public class ReviewService {
         review = reviewRepository.saveAndFlush(review);
 
         // tính lại điểm trung bình từ toàn bộ review của tài xế (đã gồm review vừa lưu)
-        Double avg = reviewRepository.avgRatingByDriverId(profile.getId());
+        Double avg = reviewRepository.avgRatingByDriverId(driver.getId());
         BigDecimal newAvg = BigDecimal.valueOf(avg == null ? req.getRating() : avg)
             .setScale(2, RoundingMode.HALF_UP);
 
-        profile.setDriverRating(newAvg);
-        driverProfileRepository.save(profile);
+        driver.setDriverRating(newAvg);
+        driverRepository.save(driver);
 
         log.info("Review created id={} trip={} driver={} rating={} newAvg={}",
             review.getId(), tripId, driver.getId(), req.getRating(), newAvg);
@@ -116,8 +117,8 @@ public class ReviewService {
         return ReviewResponse.builder()
             .id(r.getId())
             .tripId(r.getTrip().getId())
-            .driverId(r.getDriver().getUser().getId())
-            .driverName(r.getDriver().getUser().getFullName())
+            .driverId(r.getDriver().getId())
+            .driverName(r.getDriver().getFullName())
             .customerId(r.getCustomer().getId())
             .customerName(r.getCustomer().getFullName())
             .rating(r.getRating())

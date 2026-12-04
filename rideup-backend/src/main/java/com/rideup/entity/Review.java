@@ -31,11 +31,11 @@ public class Review {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "driver_id", nullable = false)
-    DriverProfile driver;
+    Driver driver;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_id", nullable = false)
-    User customer;
+    Customer customer;
 
     @Column(nullable = false)
     Integer rating;

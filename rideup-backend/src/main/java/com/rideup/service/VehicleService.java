@@ -3,7 +3,7 @@ package com.rideup.service;
 import com.rideup.dto.request.RegisterVehicleRequest;
 import com.rideup.dto.request.VehicleFields;
 import com.rideup.dto.response.VehicleResponse;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.Vehicle;
 import com.rideup.enums.DriverStatus;
 import com.rideup.enums.NotificationType;
@@ -44,13 +44,13 @@ public class VehicleService {
     @Transactional
     public VehicleResponse registerVehicle(String userId, RegisterVehicleRequest req,
             MultipartFile vehicleImage, MultipartFile registrationImage) {
-        DriverProfile driver = driverService.requireApprovedDriver(userId);
+        Driver driver = driverService.requireApprovedDriver(userId);
         String plate = normalizePlate(req.getPlateNumber());
         ensurePlateAvailable(plate, null);
         ensureNoPendingVehicle(driver.getId());
 
         Vehicle vehicle = Vehicle.builder()
-            .driverProfile(driver)
+            .driver(driver)
             .vehicleImage(fileService.upload(vehicleImage, "vehicle-photo"))
             .registrationImage(fileService.upload(registrationImage, "vehicle-reg"))
             .build();
@@ -68,7 +68,7 @@ public class VehicleService {
     @Transactional
     public VehicleResponse resubmitVehicle(String userId, String vehicleId, RegisterVehicleRequest req,
             MultipartFile vehicleImage, MultipartFile registrationImage) {
-        DriverProfile driver = driverService.requireApprovedDriver(userId);
+        Driver driver = driverService.requireApprovedDriver(userId);
         Vehicle vehicle = requireOwnVehicle(driver, vehicleId);
         if (statusOf(vehicle) != VehicleStatus.REJECTED) {
             throw AppException.badRequest("Chỉ được sửa và gửi lại khi phương tiện bị từ chối");
@@ -96,7 +96,7 @@ public class VehicleService {
 
     @Transactional
     public VehicleResponse requestReuse(String userId, String vehicleId) {
-        DriverProfile driver = driverService.requireApprovedDriver(userId);
+        Driver driver = driverService.requireApprovedDriver(userId);
         Vehicle vehicle = requireOwnVehicle(driver, vehicleId);
         if (statusOf(vehicle) != VehicleStatus.INACTIVE) {
             throw AppException.badRequest("Chỉ dùng lại được xe đang ở trạng thái ngừng dùng");
@@ -114,7 +114,7 @@ public class VehicleService {
 
     @Transactional
     public VehicleResponse deactivate(String userId, String vehicleId) {
-        DriverProfile driver = driverService.requireApprovedDriver(userId);
+        Driver driver = driverService.requireApprovedDriver(userId);
         Vehicle vehicle = requireOwnVehicle(driver, vehicleId);
         if (statusOf(vehicle) != VehicleStatus.ACTIVE) {
             throw AppException.badRequest("Xe này không ở trạng thái đang dùng");
@@ -130,15 +130,15 @@ public class VehicleService {
 
     @Transactional(readOnly = true)
     public List<VehicleResponse> listMyVehicles(String userId) {
-        DriverProfile driver = driverService.requireApprovedDriver(userId);
-        return vehicleRepository.findByDriverProfileIdOrderByCreatedAtDesc(driver.getId())
+        Driver driver = driverService.requireApprovedDriver(userId);
+        return vehicleRepository.findByDriverIdOrderByCreatedAtDesc(driver.getId())
             .stream().map(VehicleService::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public List<VehicleResponse> listPendingVehicles() {
         return vehicleRepository.findByIsVerifiedFalseAndRejectedAtIsNull().stream()
-            .filter(v -> v.getDriverProfile().getStatus() == DriverStatus.APPROVED)
+            .filter(v -> v.getDriver().getDriverStatus() == DriverStatus.APPROVED)
             .map(VehicleService::toResponse).toList();
     }
 
@@ -148,17 +148,17 @@ public class VehicleService {
         if (statusOf(vehicle) != VehicleStatus.PENDING) {
             throw AppException.badRequest("Chỉ duyệt được phương tiện đang chờ duyệt");
         }
-        DriverProfile owner = vehicle.getDriverProfile();
-        if (owner.getStatus() != DriverStatus.APPROVED) {
+        Driver owner = vehicle.getDriver();
+        if (owner.getDriverStatus() != DriverStatus.APPROVED) {
             throw AppException.badRequest("Hồ sơ tài xế chưa được duyệt, xe sẽ được duyệt cùng hồ sơ tài xế");
         }
 
         activate(vehicle, adminUserId);
         log.info("Admin {} approved vehicleId={} driverProfile={}", adminUserId, vehicle.getId(), owner.getId());
-        mailService.sendVehicleApproved(owner.getUser().getEmail(), owner.getUser().getFullName(), vehicle.getPlateNumber());
-        realtimeService.notifyUser(owner.getUser(), NotificationType.VEHICLE_APPROVED, "Phương tiện đã được duyệt",
+        mailService.sendVehicleApproved(owner.getEmail(), owner.getFullName(), vehicle.getPlateNumber());
+        realtimeService.notifyUser(owner, NotificationType.VEHICLE_APPROVED, "Phương tiện đã được duyệt",
             "Xe " + vehicle.getPlateNumber() + " đã được duyệt và đang được sử dụng để tạo chuyến.", null, null, null);
-        realtimeService.vehicleChanged(owner.getUser().getId());
+        realtimeService.vehicleChanged(owner.getId());
         realtimeService.adminQueueChanged();
         return toResponse(vehicle);
     }
@@ -169,20 +169,20 @@ public class VehicleService {
         if (statusOf(vehicle) != VehicleStatus.PENDING) {
             throw AppException.badRequest("Chỉ từ chối được phương tiện đang chờ duyệt");
         }
-        DriverProfile owner = vehicle.getDriverProfile();
+        Driver owner = vehicle.getDriver();
 
         markRejected(vehicle, reason);
         log.info("Admin {} rejected vehicleId={} reason='{}'", adminUserId, vehicle.getId(), reason);
-        mailService.sendVehicleRejected(owner.getUser().getEmail(), owner.getUser().getFullName(), vehicle.getPlateNumber(), reason);
-        realtimeService.notifyUser(owner.getUser(), NotificationType.VEHICLE_REJECTED, "Phương tiện bị từ chối",
+        mailService.sendVehicleRejected(owner.getEmail(), owner.getFullName(), vehicle.getPlateNumber(), reason);
+        realtimeService.notifyUser(owner, NotificationType.VEHICLE_REJECTED, "Phương tiện bị từ chối",
             "Xe " + vehicle.getPlateNumber() + " bị từ chối. Lý do: " + reason, null, null, null);
-        realtimeService.vehicleChanged(owner.getUser().getId());
+        realtimeService.vehicleChanged(owner.getId());
         realtimeService.adminQueueChanged();
         return toResponse(vehicle);
     }
 
     public void activate(Vehicle vehicle, String adminUserId) {
-        vehicleRepository.findFirstByDriverProfileIdAndIsVerifiedTrueAndIsActiveTrue(vehicle.getDriverProfile().getId())
+        vehicleRepository.findFirstByDriverIdAndIsVerifiedTrueAndIsActiveTrue(vehicle.getDriver().getId())
             .filter(old -> !old.getId().equals(vehicle.getId()))
             .ifPresent(old -> {
                 ensureNoUnfinishedTrip(old);
@@ -209,8 +209,8 @@ public class VehicleService {
         vehicleRepository.save(vehicle);
     }
 
-    public Vehicle requireVerifiedVehicle(String driverProfileId) {
-        return vehicleRepository.findFirstByDriverProfileIdAndIsVerifiedTrueAndIsActiveTrue(driverProfileId)
+    public Vehicle requireVerifiedVehicle(String driverId) {
+        return vehicleRepository.findFirstByDriverIdAndIsVerifiedTrueAndIsActiveTrue(driverId)
             .orElseThrow(() -> AppException.forbidden(
                 "Bạn chưa có xe đang dùng đã được admin duyệt. Hãy đăng ký xe hoặc chờ admin duyệt xe mới."));
     }
@@ -220,9 +220,9 @@ public class VehicleService {
             .orElseThrow(() -> AppException.notFound("Không tìm thấy phương tiện"));
     }
 
-    private Vehicle requireOwnVehicle(DriverProfile driver, String vehicleId) {
+    private Vehicle requireOwnVehicle(Driver driver, String vehicleId) {
         Vehicle vehicle = requireVehicle(vehicleId);
-        if (!vehicle.getDriverProfile().getId().equals(driver.getId())) {
+        if (!vehicle.getDriver().getId().equals(driver.getId())) {
             throw AppException.forbidden("Phương tiện không thuộc về bạn");
         }
         return vehicle;
@@ -234,8 +234,8 @@ public class VehicleService {
         }
     }
 
-    private void ensureNoPendingVehicle(String driverProfileId) {
-        if (vehicleRepository.findFirstByDriverProfileIdAndIsVerifiedFalseAndRejectedAtIsNull(driverProfileId).isPresent()) {
+    private void ensureNoPendingVehicle(String driverId) {
+        if (vehicleRepository.findFirstByDriverIdAndIsVerifiedFalseAndRejectedAtIsNull(driverId).isPresent()) {
             throw AppException.badRequest("Bạn đang có một xe chờ admin duyệt, vui lòng đợi kết quả trước khi đổi xe khác");
         }
     }
@@ -291,9 +291,9 @@ public class VehicleService {
     public static VehicleResponse toResponse(Vehicle v) {
         return VehicleResponse.builder()
             .id(v.getId())
-            .driverId(v.getDriverProfile().getId())
-            .driverName(v.getDriverProfile().getUser().getFullName())
-            .driverPhone(v.getDriverProfile().getUser().getPhone())
+            .driverId(v.getDriver().getId())
+            .driverName(v.getDriver().getFullName())
+            .driverPhone(v.getDriver().getPhone())
             .plateNumber(v.getPlateNumber())
             .vehicleBrand(v.getVehicleBrand())
             .vehicleModel(v.getVehicleModel())

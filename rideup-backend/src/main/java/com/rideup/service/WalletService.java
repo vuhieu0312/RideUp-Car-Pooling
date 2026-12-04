@@ -2,7 +2,7 @@ package com.rideup.service;
 
 import com.rideup.config.PlatformFee;
 import com.rideup.config.WalletSettings;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.Payment;
 import com.rideup.entity.WalletTransaction;
 import com.rideup.enums.PayoutStatus;
@@ -11,7 +11,7 @@ import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
 import com.rideup.repository.BookingRepository;
 import com.rideup.repository.PaymentRepository;
-import com.rideup.repository.DriverProfileRepository;
+import com.rideup.repository.DriverRepository;
 import com.rideup.repository.WalletTransactionRepository;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
@@ -42,7 +42,7 @@ public class WalletService {
 
     public static final String DEPOSIT_TYPE = "wallet_deposit";
 
-    final DriverProfileRepository driverProfileRepository;
+    final DriverRepository driverRepository;
     final WalletTransactionRepository walletTransactionRepository;
     final PaymentRepository paymentRepository;
     final BookingRepository bookingRepository;
@@ -74,7 +74,7 @@ public class WalletService {
 
     @Transactional(readOnly = true)
     public Summary getSummary(String driverUserId) {
-        DriverProfile profile = driverService.requireApprovedDriver(driverUserId);
+        Driver profile = driverService.requireApprovedDriver(driverUserId);
         BigDecimal balance = balanceOf(profile);
         List<WalletTransaction> recent = walletTransactionRepository
             .findRecent(profile.getId(), PageRequest.of(0, historySize));
@@ -89,7 +89,7 @@ public class WalletService {
     @Transactional(readOnly = true)
     public void requireWithinDebtLimit(String driverUserId) {
         BigDecimal limit = BigDecimal.valueOf(walletSettings.getDebtLimit());
-        driverProfileRepository.findByUserId(driverUserId)
+        driverRepository.findById(driverUserId)
             .filter(p -> debtOf(balanceOf(p)).compareTo(limit) > 0)
             .ifPresent(p -> {
                 throw new AppException(ErrorCode.WALLET_IN_DEBT);
@@ -105,13 +105,13 @@ public class WalletService {
         BigDecimal fee = platformFee.of(payment.getAmount());
         if (fee.signum() <= 0) return;
 
-        DriverProfile profile = driverProfileRepository.findByUserIdForUpdate(driverUserId)
+        Driver profile = driverRepository.findByIdForUpdate(driverUserId)
             .orElseThrow(() -> AppException.forbidden("Tài khoản chưa đăng ký hồ sơ tài xế"));
         BigDecimal after = balanceOf(profile).subtract(fee);
         profile.setWalletBalance(after);
-        driverProfileRepository.save(profile);
+        driverRepository.save(profile);
         walletTransactionRepository.save(WalletTransaction.builder()
-            .driverProfile(profile)
+            .driver(profile)
             .type(WalletTransactionType.COMMISSION)
             .amount(fee.negate())
             .balanceAfter(after)
@@ -127,7 +127,7 @@ public class WalletService {
 
     @Transactional
     public BigDecimal offsetDebt(String driverUserId, BigDecimal net, String bookingId) {
-        DriverProfile profile = driverProfileRepository.findByUserIdForUpdate(driverUserId)
+        Driver profile = driverRepository.findByIdForUpdate(driverUserId)
             .orElseThrow(() -> AppException.forbidden("Tài khoản chưa đăng ký hồ sơ tài xế"));
         BigDecimal balance = balanceOf(profile);
         BigDecimal debt = debtOf(balance);
@@ -137,9 +137,9 @@ public class WalletService {
         }
         BigDecimal after = balance.add(deducted);
         profile.setWalletBalance(after);
-        driverProfileRepository.save(profile);
+        driverRepository.save(profile);
         walletTransactionRepository.save(WalletTransaction.builder()
-            .driverProfile(profile)
+            .driver(profile)
             .type(WalletTransactionType.DEBT_OFFSET)
             .amount(deducted)
             .balanceAfter(after)
@@ -152,7 +152,7 @@ public class WalletService {
 
     public DepositLink createDeposit(String driverUserId, Long requested, String apiBaseUrl) {
         requireStripe();
-        DriverProfile profile = driverService.requireApprovedDriver(driverUserId);
+        Driver profile = driverService.requireApprovedDriver(driverUserId);
         long amount = resolveAmount(profile, requested);
 
         String base = (StringUtils.hasText(returnBaseUrl) ? returnBaseUrl : apiBaseUrl).replaceAll("/+$", "");
@@ -184,7 +184,7 @@ public class WalletService {
 
     public DepositIntent createDepositIntent(String driverUserId, Long requested) {
         requireStripe();
-        DriverProfile profile = driverService.requireApprovedDriver(driverUserId);
+        Driver profile = driverService.requireApprovedDriver(driverUserId);
         long amount = resolveAmount(profile, requested);
         try {
             PaymentIntent intent = PaymentIntent.create(PaymentIntentCreateParams.builder()
@@ -251,14 +251,14 @@ public class WalletService {
         if (walletTransactionRepository.existsByStripeReference(reference)) {
             return;
         }
-        DriverProfile profile = driverProfileRepository.findByUserIdForUpdate(userId)
+        Driver profile = driverRepository.findByIdForUpdate(userId)
             .orElseThrow(() -> AppException.notFound("Không tìm thấy hồ sơ tài xế"));
         BigDecimal added = BigDecimal.valueOf(amount);
         BigDecimal after = balanceOf(profile).add(added);
         profile.setWalletBalance(after);
-        driverProfileRepository.save(profile);
+        driverRepository.save(profile);
         walletTransactionRepository.save(WalletTransaction.builder()
-            .driverProfile(profile)
+            .driver(profile)
             .type(WalletTransactionType.DEPOSIT)
             .amount(added)
             .balanceAfter(after)
@@ -267,7 +267,7 @@ public class WalletService {
         log.info("Nạp ví {} cho driver {} (ref={}), số dư ví {}", added, userId, reference, after);
     }
 
-    private long resolveAmount(DriverProfile profile, Long requested) {
+    private long resolveAmount(Driver profile, Long requested) {
         BigDecimal balance = balanceOf(profile);
         long debt = balance.signum() < 0 ? balance.negate().setScale(0, java.math.RoundingMode.CEILING).longValue() : 0;
         long amount = requested != null ? requested : Math.max(debt, minDeposit);
@@ -289,7 +289,7 @@ public class WalletService {
         return balance.signum() < 0 ? balance.negate() : BigDecimal.ZERO;
     }
 
-    private static BigDecimal balanceOf(DriverProfile profile) {
+    private static BigDecimal balanceOf(Driver profile) {
         return profile.getWalletBalance() == null ? BigDecimal.ZERO : profile.getWalletBalance();
     }
 }

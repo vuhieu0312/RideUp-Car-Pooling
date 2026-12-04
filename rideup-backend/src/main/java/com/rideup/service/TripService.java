@@ -3,7 +3,7 @@ package com.rideup.service;
 import com.rideup.dto.request.*;
 import com.rideup.dto.response.*;
 import com.rideup.entity.Booking;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.Province;
 import com.rideup.entity.Trip;
 import com.rideup.entity.TripStop;
@@ -18,7 +18,7 @@ import com.rideup.enums.TripStatus;
 import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
 import com.rideup.repository.BookingRepository;
-import com.rideup.repository.DriverProfileRepository;
+import com.rideup.repository.DriverRepository;
 import com.rideup.repository.ProvinceRepository;
 import com.rideup.repository.TripRepository;
 import com.rideup.repository.WardRepository;
@@ -54,13 +54,13 @@ public class TripService {
     LocationService locationService;
     BookingRepository bookingRepository;
     PaymentService paymentService;
-    DriverProfileRepository driverProfileRepository;
+    DriverRepository driverRepository;
     RealtimeService realtimeService;
     EntityManager entityManager;
 
     @Transactional
     public TripResponse createTrip(String userId, CreateTripRequest req) {
-        DriverProfile driver = driverService.requireApprovedDriver(userId);
+        Driver driver = driverService.requireApprovedDriver(userId);
         walletService.requireWithinDebtLimit(userId);
         Vehicle vehicle = vehicleService.requireVerifiedVehicle(driver.getId());
 
@@ -74,7 +74,7 @@ public class TripService {
         }
 
         Trip trip = Trip.builder()
-                .driverProfile(driver)
+                .driver(driver)
                 .vehicle(vehicle)
                 .startProvince(start)
                 .endProvince(end)
@@ -131,7 +131,7 @@ public class TripService {
 
     @Transactional(readOnly = true)
     public List<TripResponse> listMyTrips(String userId) {
-        return tripRepository.findByDriverProfileUserIdOrderByDepartureTimeDesc(userId)
+        return tripRepository.findByDriverIdOrderByDepartureTimeDesc(userId)
                 .stream().map(this::toResponse).toList();
     }
 
@@ -355,10 +355,10 @@ public class TripService {
             realtimeService.bookingChanged(b);
         }
 
-        driverProfileRepository.findByUserId(driverUserId).ifPresent(p -> {
+        driverRepository.findById(driverUserId).ifPresent(p -> {
             int rides = p.getTotalDriverRides() == null ? 0 : p.getTotalDriverRides();
             p.setTotalDriverRides(rides + 1);
-            driverProfileRepository.save(p);
+            driverRepository.save(p);
         });
 
         log.info("Driver {} completed trip {}", driverUserId, tripId);

@@ -4,7 +4,7 @@ import com.rideup.dto.response.DriverDetailResponse;
 import com.rideup.dto.response.DriverResponse;
 import com.rideup.dto.response.AdminUserResponse;
 import com.rideup.dto.response.AdminDashboardStats;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.User;
 import com.rideup.entity.Vehicle;
 import com.rideup.enums.Gender;
@@ -19,7 +19,7 @@ import com.rideup.enums.ReportStatus;
 import com.rideup.exception.AppException;
 import com.rideup.config.PlatformFee;
 import com.rideup.config.WalletSettings;
-import com.rideup.repository.DriverProfileRepository;
+import com.rideup.repository.DriverRepository;
 import com.rideup.repository.UserRepository;
 import com.rideup.repository.VehicleRepository;
 import com.rideup.repository.TripRepository;
@@ -53,7 +53,7 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AdminService {
 
-    DriverProfileRepository driverProfileRepository;
+    DriverRepository driverRepository;
     VehicleRepository vehicleRepository;
     UserRepository userRepository;
     VehicleService vehicleService;
@@ -68,9 +68,9 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<DriverResponse> listDrivers(DriverStatus status) {
-        List<DriverProfile> profiles = (status == null)
-                ? driverProfileRepository.findAll()
-                : driverProfileRepository.findByStatus(status);
+        List<Driver> profiles = (status == null)
+                ? driverRepository.findAll()
+                : driverRepository.findByDriverStatus(status);
         return profiles.stream().map(p -> DriverService.toResponse(p, null)).toList();
     }
 
@@ -105,11 +105,11 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public DriverDetailResponse getDriverDetail(String driverProfileId) {
-        DriverProfile profile = requireProfile(driverProfileId);
-        List<Vehicle> vehicles = vehicleRepository.findByDriverProfileIdOrderByCreatedAtDesc(profile.getId());
+    public DriverDetailResponse getDriverDetail(String driverId) {
+        Driver profile = requireProfile(driverId);
+        List<Vehicle> vehicles = vehicleRepository.findByDriverIdOrderByCreatedAtDesc(profile.getId());
         Vehicle vehicle = vehicleRepository
-                .findCurrentVehicle(profile.getId(), profile.getStatus() == DriverStatus.APPROVED)
+                .findCurrentVehicle(profile.getId(), profile.getDriverStatus() == DriverStatus.APPROVED)
                 .orElse(null);
 
         return DriverDetailResponse.builder()
@@ -118,31 +118,31 @@ public class AdminService {
                 .vehicles(vehicles.stream().map(VehicleService::toResponse).toList())
                 .driverReviewedByName(userName(profile.getApprovedBy()))
                 .vehicleReviewedByName(vehicle == null ? null : userName(vehicle.getApprovedBy()))
-                .accountCreatedAt(profile.getUser().getCreatedAt())
+                .accountCreatedAt(profile.getCreatedAt())
                 .warnings(buildWarnings(profile, vehicle))
                 .build();
     }
 
     @Transactional
-    public DriverResponse approve(String driverProfileId, String adminUserId) {
-        DriverProfile profile = requireProfile(driverProfileId);
-        if (profile.getStatus() == DriverStatus.APPROVED) {
+    public DriverResponse approve(String driverId, String adminUserId) {
+        Driver profile = requireProfile(driverId);
+        if (profile.getDriverStatus() == DriverStatus.APPROVED) {
             throw AppException.badRequest("Hồ sơ đã được duyệt trước đó");
         }
 
-        profile.setStatus(DriverStatus.APPROVED);
+        profile.setDriverStatus(DriverStatus.APPROVED);
         profile.setApprovedAt(LocalDateTime.now(TripService.VN_ZONE));
         profile.setApprovedBy(adminUserId);
         profile.setRejectedAt(null);
         profile.setRejectionReason(null);
-        profile = driverProfileRepository.save(profile);
+        profile = driverRepository.save(profile);
 
-        vehicleRepository.findFirstByDriverProfileIdAndIsVerifiedFalseAndRejectedAtIsNull(profile.getId())
+        vehicleRepository.findFirstByDriverIdAndIsVerifiedFalseAndRejectedAtIsNull(profile.getId())
                 .ifPresent(v -> vehicleService.activate(v, adminUserId));
 
         log.info("Admin {} approved driverProfile={} userId={}",
-                adminUserId, profile.getId(), profile.getUser().getId());
-        User u = profile.getUser();
+                adminUserId, profile.getId(), profile.getId());
+        User u = profile;
         mailService.sendDriverApproved(u.getEmail(), u.getFullName());
         realtimeService.notifyUser(u, NotificationType.DRIVER_APPROVED, "Hồ sơ tài xế đã được duyệt",
                 "Bạn có thể bắt đầu tạo chuyến đi.", null, null, null);
@@ -153,25 +153,25 @@ public class AdminService {
     }
 
     @Transactional
-    public DriverResponse reject(String driverProfileId, String adminUserId, String reason) {
-        DriverProfile profile = requireProfile(driverProfileId);
-        if (profile.getStatus() == DriverStatus.REJECTED) {
+    public DriverResponse reject(String driverId, String adminUserId, String reason) {
+        Driver profile = requireProfile(driverId);
+        if (profile.getDriverStatus() == DriverStatus.REJECTED) {
             throw AppException.badRequest("Hồ sơ đã bị từ chối trước đó");
         }
 
-        profile.setStatus(DriverStatus.REJECTED);
+        profile.setDriverStatus(DriverStatus.REJECTED);
         profile.setRejectedAt(LocalDateTime.now(TripService.VN_ZONE));
         profile.setRejectionReason(reason);
         profile.setApprovedAt(null);
         profile.setApprovedBy(null);
-        profile = driverProfileRepository.save(profile);
+        profile = driverRepository.save(profile);
 
-        vehicleRepository.findFirstByDriverProfileIdAndIsVerifiedFalseAndRejectedAtIsNull(profile.getId())
+        vehicleRepository.findFirstByDriverIdAndIsVerifiedFalseAndRejectedAtIsNull(profile.getId())
                 .ifPresent(v -> vehicleService.markRejected(v, reason));
 
         log.info("Admin {} rejected driverProfile={} userId={} reason='{}'",
-                adminUserId, profile.getId(), profile.getUser().getId(), reason);
-        User u = profile.getUser();
+                adminUserId, profile.getId(), profile.getId(), reason);
+        User u = profile;
         mailService.sendDriverRejected(u.getEmail(), u.getFullName(), reason);
         realtimeService.notifyUser(u, NotificationType.DRIVER_REJECTED, "Hồ sơ tài xế bị từ chối",
                 "Lý do: " + reason + "\nHãy chỉnh sửa và gửi lại hồ sơ.", null, null, null);
@@ -217,8 +217,8 @@ public class AdminService {
         return limit;
     }
 
-    private DriverProfile requireProfile(String driverProfileId) {
-        return driverProfileRepository.findById(driverProfileId)
+    private Driver requireProfile(String driverId) {
+        return driverRepository.findById(driverId)
                 .orElseThrow(() -> AppException.notFound("Không tìm thấy hồ sơ tài xế"));
     }
 
@@ -296,11 +296,11 @@ public class AdminService {
         long driverTotal = userRepository.countByRole(Role.DRIVER);
         long customerTotal = userRepository.countByRole(Role.CUSTOMER);
         long newCustomers = userRepository.countByRoleAndCreatedAtGreaterThanEqual(Role.CUSTOMER, from30);
-        long newDrivers = driverProfileRepository.countByCreatedAtGreaterThanEqual(from30);
+        long newDrivers = driverRepository.countByCreatedAtGreaterThanEqual(from30);
         long activeDrivers = userRepository.countByRoleAndAccountStatus(Role.DRIVER, AccountStatus.ACTIVE);
         long activeCustomers = bookingRepository.countActiveCustomersSince(from30,
                 List.of(BookingStatus.CANCELLED_BY_USER, BookingStatus.CANCELLED_BY_DRIVER));
-        Double rating = driverProfileRepository.averageRatedDriverRating();
+        Double rating = driverRepository.averageRatedDriverRating();
         double averageRating = rating == null ? 0
                 : BigDecimal.valueOf(rating).setScale(2, java.math.RoundingMode.HALF_UP).doubleValue();
 
@@ -355,8 +355,8 @@ public class AdminService {
         return result;
     }
 
-    private DriverResponse toResponse(DriverProfile p) {
-        User u = p.getUser();
+    private DriverResponse toResponse(Driver p) {
+        User u = p;
         return DriverResponse.builder()
                 .id(p.getId())
                 .userId(u.getId())
@@ -371,7 +371,7 @@ public class AdminService {
                 .gplxImage(p.getGplxImage())
                 .driverRating(p.getDriverRating())
                 .totalDriverRides(p.getTotalDriverRides())
-                .status(p.getStatus())
+                .status(p.getDriverStatus())
                 .approvedAt(p.getApprovedAt())
                 .approvedBy(p.getApprovedBy())
                 .rejectedAt(p.getRejectedAt())
@@ -388,11 +388,11 @@ public class AdminService {
         return userRepository.findById(userId).map(User::getFullName).orElse(null);
     }
 
-    private List<String> buildWarnings(DriverProfile p, Vehicle v) {
+    private List<String> buildWarnings(Driver p, Vehicle v) {
         LocalDate today = LocalDate.now(TripService.VN_ZONE);
         List<String> warnings = new ArrayList<>();
 
-        if (p.getStatus() == DriverStatus.PENDING && p.getRejectionReason() != null) {
+        if (p.getDriverStatus() == DriverStatus.PENDING && p.getRejectionReason() != null) {
             warnings.add("Hồ sơ gửi lại, lần trước bị từ chối vì: " + p.getRejectionReason());
         }
         if (p.getCccdImageFront() == null || p.getCccdImageBack() == null || p.getGplxImage() == null) {
@@ -400,7 +400,7 @@ public class AdminService {
         }
         addExpiryWarning(warnings, "GPLX", p.getGplxExpiryDate(), today);
 
-        LocalDate dob = p.getUser().getDateOfBirth();
+        LocalDate dob = p.getDateOfBirth();
         if (dob != null && Period.between(dob, today).getYears() < 18) {
             warnings.add("Tài xế chưa đủ 18 tuổi");
         }

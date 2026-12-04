@@ -1,11 +1,12 @@
 package com.rideup.service;
 
+import com.rideup.entity.Customer;
 import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
 import com.rideup.dto.request.CreateBookingRequest;
 import com.rideup.dto.response.BookingResponse;
 import com.rideup.entity.Booking;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.Payment;
 import com.rideup.entity.Review;
 import com.rideup.entity.Trip;
@@ -16,7 +17,7 @@ import com.rideup.enums.PaymentMethod;
 import com.rideup.enums.PaymentStatus;
 import com.rideup.enums.TripStatus;
 import com.rideup.repository.BookingRepository;
-import com.rideup.repository.DriverProfileRepository;
+import com.rideup.repository.DriverRepository;
 import com.rideup.repository.PaymentRepository;
 import com.rideup.repository.ReviewRepository;
 import com.rideup.repository.TripRepository;
@@ -54,7 +55,7 @@ public class BookingService {
     final TripRepository tripRepository;
     final TripService tripService;
     final UserRepository userRepository;
-    final DriverProfileRepository driverProfileRepository;
+    final DriverRepository driverRepository;
     final WardRepository wardRepository;
     final PaymentRepository paymentRepository;
     final ReviewRepository reviewRepository;
@@ -77,7 +78,7 @@ public class BookingService {
                           TripRepository tripRepository,
                           TripService tripService,
                           UserRepository userRepository,
-                          DriverProfileRepository driverProfileRepository,
+                          DriverRepository driverRepository,
                           WardRepository wardRepository,
                           PaymentRepository paymentRepository,
                           ReviewRepository reviewRepository,
@@ -90,7 +91,7 @@ public class BookingService {
         this.tripRepository = tripRepository;
         this.tripService = tripService;
         this.userRepository = userRepository;
-        this.driverProfileRepository = driverProfileRepository;
+        this.driverRepository = driverRepository;
         this.wardRepository = wardRepository;
         this.paymentRepository = paymentRepository;
         this.reviewRepository = reviewRepository;
@@ -105,7 +106,8 @@ public class BookingService {
     // ghế chỉ bị trừ khi tài xế duyệt nên không cần retry lock
     @Transactional
     public BookingResponse createBooking(String userId, CreateBookingRequest req) {
-        User customer = userRepository.findById(userId)
+        Customer customer = userRepository.findById(userId)
+            .filter(Customer.class::isInstance).map(Customer.class::cast)
             .orElseThrow(() -> AppException.notFound("Không tìm thấy khách hàng"));
 
         Trip trip = tripRepository.findById(req.getTripId())
@@ -211,12 +213,12 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<BookingResponse> listMyTripBookings(String userId, BookingStatus status) {
-        DriverProfile driver = driverProfileRepository.findByUserId(userId)
+        Driver driver = driverRepository.findById(userId)
             .orElseThrow(() -> AppException.notFound("Chưa có hồ sơ tài xế"));
         List<Booking> bookings = (status == null)
-            ? bookingRepository.findAllByDriverId(driver.getUser().getId())
+            ? bookingRepository.findAllByDriverId(driver.getId())
             : bookingRepository.findByDriverIdAndStatusIn(
-                driver.getUser().getId(), List.of(status));
+                driver.getId(), List.of(status));
         return bookings.stream().map(this::toResponse).toList();
     }
 

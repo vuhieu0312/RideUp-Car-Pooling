@@ -1,13 +1,12 @@
 package com.rideup.entity;
 
 import com.rideup.enums.DriverStatus;
+import com.rideup.enums.Role;
 import jakarta.persistence.*;
-import org.hibernate.annotations.JdbcTypeCode;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-import org.hibernate.annotations.DynamicUpdate;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
@@ -15,24 +14,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@DynamicUpdate
-@Table(name = "driver_profile")
+@Table(name = "driver")
+@PrimaryKeyJoinColumn(name = "id")
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class DriverProfile {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(length = 36)
-    String id;
-
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false, unique = true)
-    User user;
+public class Driver extends User {
 
     @Column(nullable = false, length = 20)
     String cccd;
@@ -58,13 +47,13 @@ public class DriverProfile {
     Integer totalDriverRides;
 
     @Enumerated(EnumType.STRING)
-
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(nullable = false, length = 20)
-    DriverStatus status;
+    @Column(name = "driver_status", nullable = false, length = 20)
+    DriverStatus driverStatus;
 
     LocalDateTime approvedAt;
 
+    // id của admin duyệt hồ sơ
     @Column(length = 36)
     String approvedBy;
 
@@ -78,14 +67,11 @@ public class DriverProfile {
     String stripeAccountId;
 
     @Builder.Default
-    @Column(nullable = false, precision = 15, scale = 2, columnDefinition = "decimal(15,2) not null default 0")
+    @Column(nullable = false, precision = 15, scale = 2)
     BigDecimal walletBalance = BigDecimal.ZERO;
 
-    @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
-    LocalDateTime createdAt;
-
-    @UpdateTimestamp
-    @Column(name = "updated_at")
-    LocalDateTime updatedAt;
+    @Override
+    public Role getRole() {
+        return Role.DRIVER;
+    }
 }

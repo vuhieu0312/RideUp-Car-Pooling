@@ -1,7 +1,7 @@
 package com.rideup.service;
 
 import com.rideup.entity.Booking;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.Trip;
 import com.rideup.entity.User;
 import com.rideup.enums.NotificationType;
@@ -77,13 +77,13 @@ public class RealtimeService {
         queue(t.getDriver().getId(), event);
     }
 
-    public void driverProfileChanged(DriverProfile p) {
-        if (p == null || p.getUser() == null) {
+    public void driverProfileChanged(Driver p) {
+        if (p == null) {
             return;
         }
         Map<String, Object> event = event("DRIVER_PROFILE_UPDATED");
-        event.put("status", p.getStatus() == null ? null : p.getStatus().name());
-        queue(p.getUser().getId(), event);
+        event.put("status", p.getDriverStatus() == null ? null : p.getDriverStatus().name());
+        queue(p.getId(), event);
     }
 
     public void vehicleChanged(String driverUserId) {

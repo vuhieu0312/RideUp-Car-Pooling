@@ -4,7 +4,7 @@ import com.rideup.dto.request.ChangePasswordRequest;
 import com.rideup.dto.request.UpdateProfileRequest;
 import com.rideup.dto.response.DriverSummary;
 import com.rideup.dto.response.UserResponse;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.User;
 import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
@@ -92,11 +92,10 @@ public class UserService {
             .createdAt(user.getCreatedAt())
             .updatedAt(user.getUpdatedAt());
 
-        DriverProfile profile = user.getDriverProfile();
-        if (profile != null) {
+        if (user instanceof Driver profile) {
             builder.driver(DriverSummary.builder()
                 .id(profile.getId())
-                .status(profile.getStatus())
+                .status(profile.getDriverStatus())
                 .rating(profile.getDriverRating())
                 .totalRides(profile.getTotalDriverRides())
                 .approvedAt(profile.getApprovedAt())

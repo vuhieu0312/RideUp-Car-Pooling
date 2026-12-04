@@ -16,6 +16,6 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
 
     boolean existsByBookingId(String bookingId);
 
-    @Query("select w from WalletTransaction w where w.driverProfile.id = :profileId order by w.createdAt desc")
+    @Query("select w from WalletTransaction w where w.driver.id = :profileId order by w.createdAt desc")
     List<WalletTransaction> findRecent(@Param("profileId") String profileId, Pageable pageable);
 }

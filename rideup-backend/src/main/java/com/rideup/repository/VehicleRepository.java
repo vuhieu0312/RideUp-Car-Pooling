@@ -12,15 +12,15 @@ import java.util.Optional;
 @Repository
 public interface VehicleRepository extends JpaRepository<Vehicle, String> {
 
-    List<Vehicle> findByDriverProfileIdOrderByCreatedAtDesc(String driverProfileId);
+    List<Vehicle> findByDriverIdOrderByCreatedAtDesc(String driverId);
 
-    Optional<Vehicle> findFirstByDriverProfileIdOrderByCreatedAtDesc(String driverProfileId);
+    Optional<Vehicle> findFirstByDriverIdOrderByCreatedAtDesc(String driverId);
 
-    Optional<Vehicle> findFirstByDriverProfileIdAndIsVerifiedTrueAndIsActiveTrue(String driverProfileId);
+    Optional<Vehicle> findFirstByDriverIdAndIsVerifiedTrueAndIsActiveTrue(String driverId);
 
-    Optional<Vehicle> findFirstByDriverProfileIdAndIsVerifiedFalseAndRejectedAtIsNull(String driverProfileId);
+    Optional<Vehicle> findFirstByDriverIdAndIsVerifiedFalseAndRejectedAtIsNull(String driverId);
 
-    Optional<Vehicle> findFirstByDriverProfileIdAndIsVerifiedFalseOrderByCreatedAtDesc(String driverProfileId);
+    Optional<Vehicle> findFirstByDriverIdAndIsVerifiedFalseOrderByCreatedAtDesc(String driverId);
 
     List<Vehicle> findByIsVerifiedFalseAndRejectedAtIsNull();
 
@@ -29,19 +29,19 @@ public interface VehicleRepository extends JpaRepository<Vehicle, String> {
         + "and ((v.isVerified = true and v.isActive = true) or (v.isVerified = false and v.rejectedAt is null))")
     boolean existsLivePlate(@Param("plate") String plate, @Param("excludeId") String excludeId);
 
-    @Query("select count(v) > 0 from Vehicle v where v.driverProfile.user.id = :userId "
+    @Query("select count(v) > 0 from Vehicle v where v.driver.id = :userId "
         + "and v.registrationImage = :path")
     boolean ownsDocument(@Param("userId") String userId, @Param("path") String path);
 
-    default Optional<Vehicle> findCurrentVehicle(String driverProfileId, boolean driverApproved) {
-        Optional<Vehicle> active = findFirstByDriverProfileIdAndIsVerifiedTrueAndIsActiveTrue(driverProfileId);
+    default Optional<Vehicle> findCurrentVehicle(String driverId, boolean driverApproved) {
+        Optional<Vehicle> active = findFirstByDriverIdAndIsVerifiedTrueAndIsActiveTrue(driverId);
         if (driverApproved && active.isPresent()) {
             return active;
         }
-        Optional<Vehicle> unverified = findFirstByDriverProfileIdAndIsVerifiedFalseOrderByCreatedAtDesc(driverProfileId);
+        Optional<Vehicle> unverified = findFirstByDriverIdAndIsVerifiedFalseOrderByCreatedAtDesc(driverId);
         if (unverified.isPresent()) {
             return unverified;
         }
-        return active.or(() -> findFirstByDriverProfileIdOrderByCreatedAtDesc(driverProfileId));
+        return active.or(() -> findFirstByDriverIdOrderByCreatedAtDesc(driverId));
     }
 }
