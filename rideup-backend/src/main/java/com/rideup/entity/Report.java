@@ -72,7 +72,7 @@ public class Report {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "handled_by")
-    User handledBy;
+    Admin handledBy;
 
     @Column(name = "handled_at")
     LocalDateTime handledAt;

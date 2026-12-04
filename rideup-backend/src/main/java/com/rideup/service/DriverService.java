@@ -6,13 +6,13 @@ import com.rideup.dto.response.AuthResponse;
 import com.rideup.dto.response.DriverResponse;
 import com.rideup.dto.response.DriverStatusResponse;
 import com.rideup.dto.response.DriverSummary;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.User;
 import com.rideup.entity.Vehicle;
 import com.rideup.enums.DriverStatus;
 import com.rideup.enums.Role;
 import com.rideup.exception.AppException;
-import com.rideup.repository.DriverProfileRepository;
+import com.rideup.repository.DriverRepository;
 import com.rideup.repository.UserRepository;
 import com.rideup.repository.VehicleRepository;
 import lombok.AccessLevel;
@@ -34,7 +34,7 @@ import java.util.Collections;
 public class DriverService {
 
     UserRepository userRepository;
-    DriverProfileRepository driverProfileRepository;
+    DriverRepository driverRepository;
     VehicleRepository vehicleRepository;
     AuthenticationService authenticationService;
     FileService fileService;
@@ -63,18 +63,13 @@ public class DriverService {
         String vehicleUrl = fileService.upload(vehicleImage, "vehicle-photo");
         String registrationUrl = fileService.upload(registrationImage, "vehicle-reg");
 
-        User user = userRepository.save(User.builder()
+        Driver profile = driverRepository.save(Driver.builder()
                 .fullName(data.getFullName())
                 .email(data.getEmail())
                 .phone(data.getPhone())
                 .dateOfBirth(data.getDateOfBirth())
                 .gender(data.getGender())
                 .password(passwordEncoder.encode(data.getPassword()))
-                .role(Role.DRIVER)
-                .build());
-
-        DriverProfile profile = driverProfileRepository.save(DriverProfile.builder()
-                .user(user)
                 .cccd(data.getCccd())
                 .cccdImageFront(cccdFrontUrl)
                 .cccdImageBack(cccdBackUrl)
@@ -83,11 +78,12 @@ public class DriverService {
                 .gplxImage(gplxUrl)
                 .driverRating(BigDecimal.ZERO)
                 .totalDriverRides(0)
-                .status(DriverStatus.PENDING)
+                .driverStatus(DriverStatus.PENDING)
                 .build());
+        User user = profile;
 
         Vehicle vehicle = Vehicle.builder()
-                .driverProfile(profile)
+                .driver(profile)
                 .vehicleImage(vehicleUrl)
                 .registrationImage(registrationUrl)
                 .build();
@@ -103,7 +99,7 @@ public class DriverService {
         AuthResponse resp = authenticationService.issueTokens(user);
         resp.getUser().setDriver(DriverSummary.builder()
                 .id(profile.getId())
-                .status(profile.getStatus())
+                .status(profile.getDriverStatus())
                 .rating(profile.getDriverRating())
                 .totalRides(profile.getTotalDriverRides())
                 .build());
@@ -117,12 +113,12 @@ public class DriverService {
             MultipartFile gplxImage,
             MultipartFile vehicleImage,
             MultipartFile registrationImage) {
-        DriverProfile profile = requireDriverProfile(userId);
-        if (profile.getStatus() != DriverStatus.REJECTED) {
+        Driver profile = requireDriverProfile(userId);
+        if (profile.getDriverStatus() != DriverStatus.REJECTED) {
             throw AppException.badRequest("Chỉ được sửa và gửi lại khi hồ sơ bị từ chối");
         }
 
-        User user = profile.getUser();
+        User user = profile;
         if (!data.getPhone().equals(user.getPhone())) {
             ensurePhoneAvailable(data.getPhone());
         }
@@ -130,10 +126,10 @@ public class DriverService {
         ensureGplxAvailable(data.getGplx(), profile.getId());
 
         Vehicle vehicle = vehicleRepository
-                .findFirstByDriverProfileIdAndIsVerifiedFalseOrderByCreatedAtDesc(profile.getId())
+                .findFirstByDriverIdAndIsVerifiedFalseOrderByCreatedAtDesc(profile.getId())
                 .orElse(null);
         boolean hasActiveVehicle = vehicleRepository
-                .findFirstByDriverProfileIdAndIsVerifiedTrueAndIsActiveTrue(profile.getId())
+                .findFirstByDriverIdAndIsVerifiedTrueAndIsActiveTrue(profile.getId())
                 .isPresent();
         boolean updateVehicle = vehicle != null || !hasActiveVehicle;
         String plate = null;
@@ -160,13 +156,13 @@ public class DriverService {
         profile.setCccd(data.getCccd());
         profile.setGplx(data.getGplx());
         profile.setGplxExpiryDate(data.getGplxExpiryDate());
-        profile.setStatus(DriverStatus.PENDING);
+        profile.setDriverStatus(DriverStatus.PENDING);
         userRepository.save(user);
-        profile = driverProfileRepository.save(profile);
+        profile = driverRepository.save(profile);
 
         if (updateVehicle) {
             if (vehicle == null) {
-                vehicle = Vehicle.builder().driverProfile(profile).build();
+                vehicle = Vehicle.builder().driver(profile).build();
             }
             VehicleService.applyFields(vehicle, data, plate);
             if (FileService.hasFile(vehicleImage)) {
@@ -189,17 +185,17 @@ public class DriverService {
 
     @Transactional(readOnly = true)
     public DriverResponse getMyProfile(String userId) {
-        DriverProfile profile = requireDriverProfile(userId);
+        Driver profile = requireDriverProfile(userId);
         Vehicle vehicle = vehicleRepository
-                .findCurrentVehicle(profile.getId(), profile.getStatus() == DriverStatus.APPROVED)
+                .findCurrentVehicle(profile.getId(), profile.getDriverStatus() == DriverStatus.APPROVED)
                 .orElse(null);
         return toResponse(profile, vehicle);
     }
 
     public DriverStatusResponse getMyStatus(String userId) {
-        DriverProfile profile = requireDriverProfile(userId);
+        Driver profile = requireDriverProfile(userId);
 
-        String message = switch (profile.getStatus()) {
+        String message = switch (profile.getDriverStatus()) {
             case PENDING -> "Hồ sơ đang chờ admin xét duyệt";
             case APPROVED -> "Tài khoản tài xế đã được duyệt";
             case REJECTED -> "Hồ sơ bị từ chối"
@@ -209,25 +205,25 @@ public class DriverService {
         };
 
         return DriverStatusResponse.builder()
-                .status(profile.getStatus())
+                .status(profile.getDriverStatus())
                 .message(message)
                 .rejectionReason(profile.getRejectionReason())
                 .build();
     }
 
-    public DriverProfile requireApprovedDriver(String userId) {
-        DriverProfile profile = driverProfileRepository.findByUserId(userId)
+    public Driver requireApprovedDriver(String userId) {
+        Driver profile = driverRepository.findById(userId)
                 .orElseThrow(() -> AppException.forbidden("Tài khoản chưa đăng ký hồ sơ tài xế"));
 
-        if (profile.getStatus() != DriverStatus.APPROVED) {
+        if (profile.getDriverStatus() != DriverStatus.APPROVED) {
             throw AppException.forbidden(
-                    "Tài khoản tài xế chưa được duyệt (hiện tại: " + profile.getStatus() + ")");
+                    "Tài khoản tài xế chưa được duyệt (hiện tại: " + profile.getDriverStatus() + ")");
         }
         return profile;
     }
 
-    public static DriverResponse toResponse(DriverProfile p, Vehicle vehicle) {
-        User u = p.getUser();
+    public static DriverResponse toResponse(Driver p, Vehicle vehicle) {
+        User u = p;
         return DriverResponse.builder()
                 .id(p.getId())
                 .userId(u.getId())
@@ -245,7 +241,7 @@ public class DriverService {
                 .gplxImage(p.getGplxImage())
                 .driverRating(p.getDriverRating())
                 .totalDriverRides(p.getTotalDriverRides())
-                .status(p.getStatus())
+                .status(p.getDriverStatus())
                 .approvedAt(p.getApprovedAt())
                 .approvedBy(p.getApprovedBy())
                 .rejectedAt(p.getRejectedAt())
@@ -256,8 +252,8 @@ public class DriverService {
                 .build();
     }
 
-    private DriverProfile requireDriverProfile(String userId) {
-        return driverProfileRepository.findByUserId(userId)
+    private Driver requireDriverProfile(String userId) {
+        return driverRepository.findById(userId)
                 .orElseThrow(() -> AppException.notFound("Chưa đăng ký hồ sơ tài xế"));
     }
 
@@ -282,8 +278,8 @@ public class DriverService {
 
     private void ensureCccdAvailable(String cccd, String excludeProfileId) {
         boolean taken = excludeProfileId == null
-                ? driverProfileRepository.existsByCccd(cccd)
-                : driverProfileRepository.existsByCccdAndIdNot(cccd, excludeProfileId);
+                ? driverRepository.existsByCccd(cccd)
+                : driverRepository.existsByCccdAndIdNot(cccd, excludeProfileId);
         if (taken) {
             throw AppException.conflict("CCCD đã được đăng ký bởi tài xế khác");
         }
@@ -291,8 +287,8 @@ public class DriverService {
 
     private void ensureGplxAvailable(String gplx, String excludeProfileId) {
         boolean taken = excludeProfileId == null
-                ? driverProfileRepository.existsByGplx(gplx)
-                : driverProfileRepository.existsByGplxAndIdNot(gplx, excludeProfileId);
+                ? driverRepository.existsByGplx(gplx)
+                : driverRepository.existsByGplxAndIdNot(gplx, excludeProfileId);
         if (taken) {
             throw AppException.conflict("GPLX đã được đăng ký bởi tài xế khác");
         }

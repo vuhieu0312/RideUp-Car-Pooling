@@ -36,18 +36,14 @@ public interface UserRepository extends JpaRepository<User, String> {
                    u.date_of_birth AS dateOfBirth,
                    u.gender AS gender,
                    u.avatar_url AS avatarUrl,
-                   r.role AS role,
+                   u.role AS role,
                    u.account_status AS accountStatus,
                    u.violation_count AS violationCount,
                    u.created_at AS createdAt,
                    u.updated_at AS updatedAt
             FROM app_user u
-            JOIN user_roles r ON r.user_id = u.id
-            WHERE r.role = :role
-              AND NOT EXISTS (
-                  SELECT 1 FROM user_roles admin_role
-                  WHERE admin_role.user_id = u.id AND admin_role.role = 'ADMIN'
-              )
+            WHERE u.role = :role
+              AND u.role <> 'ADMIN'
             ORDER BY u.created_at DESC
             """, nativeQuery = true)
     List<AdminUserProjection> findAdminAccountsByRole(@Param("role") String role);
@@ -60,21 +56,14 @@ public interface UserRepository extends JpaRepository<User, String> {
                    u.date_of_birth AS dateOfBirth,
                    u.gender AS gender,
                    u.avatar_url AS avatarUrl,
-                   r.role AS role,
+                   u.role AS role,
                    u.account_status AS accountStatus,
                    u.violation_count AS violationCount,
                    u.created_at AS createdAt,
                    u.updated_at AS updatedAt
             FROM app_user u
-            JOIN user_roles r ON r.user_id = u.id
             WHERE u.id = :userId
-              AND r.role IN ('CUSTOMER', 'DRIVER')
-              AND NOT EXISTS (
-                  SELECT 1 FROM user_roles admin_role
-                  WHERE admin_role.user_id = u.id AND admin_role.role = 'ADMIN'
-              )
-            ORDER BY CASE WHEN r.role = 'DRIVER' THEN 0 ELSE 1 END
-            LIMIT 1
+              AND u.role IN ('CUSTOMER', 'DRIVER')
             """, nativeQuery = true)
     Optional<AdminUserProjection> findAdminAccountById(@Param("userId") String userId);
 
@@ -84,16 +73,7 @@ public interface UserRepository extends JpaRepository<User, String> {
             SET account_status = :status,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = :userId
-              AND EXISTS (
-                  SELECT 1
-                  FROM user_roles r
-                  WHERE r.user_id = app_user.id
-                    AND r.role IN ('CUSTOMER', 'DRIVER')
-                    AND NOT EXISTS (
-                        SELECT 1 FROM user_roles admin_role
-                        WHERE admin_role.user_id = app_user.id AND admin_role.role = 'ADMIN'
-                    )
-              )
+              AND role IN ('CUSTOMER', 'DRIVER')
             """, nativeQuery = true)
     int updateManagedAccountStatus(
             @Param("userId") String userId,

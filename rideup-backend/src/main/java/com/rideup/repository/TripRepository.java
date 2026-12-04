@@ -33,10 +33,10 @@ public interface TripRepository extends JpaRepository<Trip, String> {
     List<Object[]> findTopDriversByCompletedTrips(Pageable pageable);
 
     @EntityGraph(attributePaths = {"driver"})
-    List<Trip> findByDriverIdOrderByDepartureTimeDesc(String driverId);
+    List<Trip> findByDriverIdOrderByDepartureTimeDesc(String driverUserId);
 
     @EntityGraph(attributePaths = {"driver"})
-    List<Trip> findByDriverIdAndStatusIn(String driverId, List<TripStatus> statuses);
+    List<Trip> findByDriverIdAndStatusIn(String driverUserId, List<TripStatus> statuses);
 
     List<Trip> findByStatusInAndDepartureTimeBefore(List<TripStatus> statuses, LocalDateTime deadline);
 

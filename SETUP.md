@@ -85,7 +85,7 @@ mvn spring-boot:run
 ## 5. Tạo tài khoản quản trị
 
 Hệ thống không có màn đăng ký admin. Sau khi backend đã chạy ít nhất 1 lần, chạy file `db/create-admin.sql`.
-Tài khoản tạo ra: **admin@rideup.vn / Admin@123**.
+Tài khoản tạo ra: **admin@rideup.com / 12345678**.
 
 ## 6. Chạy các app mobile
 
@@ -141,7 +141,7 @@ Hoa hồng tiền mặt: khi tài xế bấm *Đã nhận tiền* ở booking th
 ## Chạy thử luồng chính
 
 1. **App tài xế** → Đăng ký tài xế (điền thông tin + chụp 3 ảnh CCCD/GPLX).
-2. **App quản trị** (admin@rideup.vn) → tab *Tài xế* → **Duyệt**.
+2. **App quản trị** (admin@rideup.com) → tab *Tài xế* → **Duyệt**.
 3. **App tài xế** tự vào màn chính → Tài khoản → **Đăng ký xe**.
 4. **App quản trị** → tab *Xe* → **Duyệt**.
 5. **App tài xế** → **Tạo chuyến mới**: chọn tỉnh đi/đến **và chọn khu vực đón, khu vực trả** (chuyến không có khu vực đón/trả sẽ không tìm thấy được).
@@ -178,8 +178,12 @@ Hoa hồng tiền mặt: khi tài xế bấm *Đã nhận tiền* ở booking th
 21. `fix-more-enum-columns.sql` (tắt backend rồi chạy 1 lần: đổi các cột ENUM còn lại sang VARCHAR và thu gọn cột refresh_token.token; chỉ cần với DB tạo từ code cũ)
 22. `add-review-unique-booking-money.sql` (tắt backend rồi chạy 1 lần: xóa đánh giá trùng và thêm unique (trip_id, customer_id) cho review; đổi booking.price_per_seat, total_amount sang decimal(15,2))
 23. `drop-user-verified.sql` (xoá cột app_user.verified không còn dùng; chạy sau khi đã chạy backend mới 1 lần)
+24. `drop-refund.sql` (xoá bảng refund không còn dùng; chạy sau khi đã chạy backend mới 1 lần).
+25. `migrate-trip-driver-profile.sql` (tắt backend rồi chạy 1 lần, trước khi chạy backend mới: chuyển trip.driver_id → app_user sang trip.driver_profile_id → driver_profile; nếu còn chuyến không có hồ sơ tài xế thì script dừng và không xoá cột cũ)
 
 Sau đó chạy lại backend. Muốn làm sạch hoàn toàn: `DROP DATABASE rideup;` rồi làm lại từ Bước 1.
+
+> **Lưu ý (refactor User → Admin/Customer/Driver):** `DriverProfile` đã gộp vào lớp `Driver` (kế thừa JOINED: `app_user` + bảng con `admin`/`customer`/`driver`), nên các script `db/` cũ nhắc tới `driver_profile` không còn dùng được. Cách nâng cấp duy nhất là **reset DB**: `DROP DATABASE rideup; CREATE DATABASE rideup CHARACTER SET utf8mb4;` (hoặc chạy lại `db/create_database.sql`) → chạy backend 1 lần để Hibernate tạo bảng → chạy `db/create-admin.sql`. Dữ liệu cũ sẽ mất.
 
 ---
 

@@ -7,7 +7,9 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
@@ -18,13 +20,14 @@ import java.util.Set;
 
 @Entity
 @Table(name = "app_user")
+@Inheritance(strategy = InheritanceType.JOINED)
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@SuperBuilder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class User {
+public abstract class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -66,13 +69,15 @@ public class User {
     String email;
 
     @Enumerated(EnumType.STRING)
-
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "role", nullable = false, length = 20)
+    @Column(name = "role", nullable = false, updatable = false, length = 20)
+    @Setter(AccessLevel.NONE)
     Role role;
 
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    DriverProfile driverProfile;
+    @PrePersist
+    void fillRole() {
+        this.role = getRole();
+    }
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

@@ -10,6 +10,7 @@ import com.rideup.dto.request.RegisterRequest;
 import com.rideup.dto.response.AuthResponse;
 import com.rideup.dto.response.UserResponse;
 import com.rideup.entity.RefreshToken;
+import com.rideup.entity.Customer;
 import com.rideup.entity.User;
 import com.rideup.enums.AccountStatus;
 import com.rideup.enums.Role;
@@ -65,14 +66,11 @@ public class AuthenticationService {
         }
 
         // đăng ký ở đây luôn là CUSTOMER, tài xế dùng POST /driver/register
-        Role role = Role.CUSTOMER;
-
-        User user = User.builder()
+        User user = Customer.builder()
             .fullName(request.getFullName())
             .email(request.getEmail())
             .phone(request.getPhone())
             .password(passwordEncoder.encode(request.getPassword()))
-            .role(role)
             .build();
 
         userRepository.save(user);

@@ -38,7 +38,8 @@ public class LocationDataSeeder {
     private static final List<String> OVERPASS_URLS = List.of(
             "https://overpass-api.de/api/interpreter",
             "https://overpass.kumi.systems/api/interpreter",
-            "https://overpass.openstreetmap.ru/api/interpreter"
+            "https://overpass.openstreetmap.ru/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"
     );
 
     private static final long DELAY_BETWEEN_PROVINCE_MS = 2_000;
@@ -97,7 +98,7 @@ public class LocationDataSeeder {
     private void seedAll() throws InterruptedException {
         RestTemplate http = restTemplateBuilder
                 .setConnectTimeout(Duration.ofSeconds(15))
-                .setReadTimeout(Duration.ofSeconds(30))
+                .setReadTimeout(Duration.ofSeconds(120))
                 .build();
 
         List<Province> provinces = fetchAndSaveProvinces(http);
@@ -121,7 +122,7 @@ public class LocationDataSeeder {
     private void seedWardsOnly() throws InterruptedException {
         RestTemplate http = restTemplateBuilder
                 .setConnectTimeout(Duration.ofSeconds(15))
-                .setReadTimeout(Duration.ofSeconds(30))
+                .setReadTimeout(Duration.ofSeconds(120))
                 .build();
 
         List<Province> provinces = provinceRepository.findAll();
@@ -143,7 +144,7 @@ public class LocationDataSeeder {
     private void backfillMissingProvinceCodes() {
         RestTemplate http = restTemplateBuilder
                 .setConnectTimeout(Duration.ofSeconds(15))
-                .setReadTimeout(Duration.ofSeconds(30))
+                .setReadTimeout(Duration.ofSeconds(120))
                 .build();
 
         String query =
@@ -249,7 +250,7 @@ public class LocationDataSeeder {
 
     private int doFetchWards(RestTemplate http, Province province, int adminLevel) {
         String query = String.format(
-                "[out:json][timeout:30];" +
+                "[out:json][timeout:90];" +
                         "area(%d)->.provArea;" +
                         "rel(area.provArea)[\"admin_level\"=\"%d\"][\"boundary\"=\"administrative\"];" +
                         "out tags center;",
@@ -257,7 +258,7 @@ public class LocationDataSeeder {
 
         Map<String, Object> body;
         try {
-            body = callOverpass(http, query, 35_000);
+            body = callOverpass(http, query, 120_000);
         } catch (Exception ex) {
             log.warn("[LocationSeeder]   ↳ Overpass error for {} (level {}): {}",
                     province.getName(), adminLevel, ex.getMessage());

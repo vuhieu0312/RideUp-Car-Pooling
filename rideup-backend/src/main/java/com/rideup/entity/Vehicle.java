@@ -30,7 +30,7 @@ public class Vehicle {
     // 1 tài xế có thể có nhiều xe, chỉ 1 xe isActive tại một thời điểm
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "driver_id", nullable = false)
-    DriverProfile driverProfile;
+    Driver driver;
 
     @Column(nullable = false, length = 20)
     String plateNumber;

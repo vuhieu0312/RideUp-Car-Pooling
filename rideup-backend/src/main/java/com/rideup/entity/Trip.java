@@ -33,8 +33,9 @@ public class Trip {
     String id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "driver_id", nullable = false)
-    User driver;
+    @JoinColumn(name = "driver_id", nullable = false,
+            foreignKey = @ForeignKey(name = "fk_trip_driver"))
+    Driver driver;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vehicle_id", nullable = false)

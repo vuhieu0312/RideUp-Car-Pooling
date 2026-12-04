@@ -1,14 +1,14 @@
 package com.rideup.service;
 
 import com.rideup.config.PlatformFee;
-import com.rideup.entity.DriverProfile;
+import com.rideup.entity.Driver;
 import com.rideup.entity.Payment;
 import com.rideup.enums.PaymentMethod;
 import com.rideup.enums.PaymentStatus;
 import com.rideup.enums.PayoutStatus;
 import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
-import com.rideup.repository.DriverProfileRepository;
+import com.rideup.repository.DriverRepository;
 import com.rideup.repository.PaymentRepository;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
@@ -50,7 +50,7 @@ public class StripeConnectService {
 
     private static final List<PayoutStatus> DONE = List.of(PayoutStatus.COMPLETED, PayoutStatus.OFFSET_BY_DEBT);
 
-    final DriverProfileRepository driverProfileRepository;
+    final DriverRepository driverRepository;
     final PaymentRepository paymentRepository;
     final DriverService driverService;
     final WalletService walletService;
@@ -76,13 +76,13 @@ public class StripeConnectService {
     @Transactional
     public OnboardingLink createOnboardingLink(String userId, String apiBaseUrl) {
         requireConfigured();
-        DriverProfile profile = driverService.requireApprovedDriver(userId);
+        Driver profile = driverService.requireApprovedDriver(userId);
         try {
             String accountId = accountOf(profile);
             if (accountId == null) {
                 accountId = createExpressAccount(profile);
                 profile.setStripeAccountId(accountId);
-                driverProfileRepository.save(profile);
+                driverRepository.save(profile);
             }
             String base = (StringUtils.hasText(returnBaseUrl) ? returnBaseUrl : apiBaseUrl).replaceAll("/+$", "");
             return new OnboardingLink(AccountLink.create(AccountLinkCreateParams.builder()
@@ -97,18 +97,18 @@ public class StripeConnectService {
         }
     }
 
-    private String createExpressAccount(DriverProfile profile) throws StripeException {
+    private String createExpressAccount(Driver profile) throws StripeException {
         // key theo phút để chống bấm đúp, Stripe không phát lại lỗi cũ trong 24h
         Account account = Account.create(AccountCreateParams.builder()
                 .setType(AccountCreateParams.Type.EXPRESS)
                 .setCountry(country)
-                .setEmail(profile.getUser().getEmail())
+                .setEmail(profile.getEmail())
                 .setBusinessType(AccountCreateParams.BusinessType.INDIVIDUAL)
                 .setCapabilities(AccountCreateParams.Capabilities.builder()
                     .setTransfers(AccountCreateParams.Capabilities.Transfers.builder().setRequested(true).build())
                     .build())
                 .putMetadata("driverProfileId", profile.getId())
-                .putMetadata("userId", profile.getUser().getId())
+                .putMetadata("userId", profile.getId())
                 .build(),
             RequestOptions.builder()
                 .setIdempotencyKey("connect-acct-" + profile.getId() + "-" + System.currentTimeMillis() / 60000)
@@ -123,7 +123,7 @@ public class StripeConnectService {
     // gọi sau khi capture, chưa có tài khoản thì chuyển bù khi tài xế mở ví
     public void transferAfterCapture(Payment payment) {
         try {
-            driverProfileRepository.findByUserId(payment.getBooking().getTrip().getDriver().getId())
+            driverRepository.findById(payment.getBooking().getTrip().getDriver().getId())
                 .ifPresent(profile -> transferToDriver(payment, profile));
         } catch (RuntimeException e) {
             log.warn("Chưa chuyển được tiền cho tài xế (payment={}): {}", payment.getId(), e.getMessage());
@@ -131,7 +131,7 @@ public class StripeConnectService {
     }
 
     // không @Transactional và tự bắt mọi lỗi để lỗi Stripe không làm hỏng việc kết thúc chuyến
-    public boolean transferToDriver(Payment payment, DriverProfile profile) {
+    public boolean transferToDriver(Payment payment, Driver profile) {
         String accountId = accountOf(profile);
         if (accountId == null || !isConfigured() || payment.getMethod() != PaymentMethod.STRIPE
             || payment.getStatus() != PaymentStatus.PAID || payment.getTransactionId() == null) {
@@ -238,11 +238,11 @@ public class StripeConnectService {
         }
     }
 
-    private void startPayout(Payment payment, DriverProfile profile) {
+    private void startPayout(Payment payment, Driver profile) {
         if (payment.getCommissionAmount() != null) return;
         BigDecimal commission = platformFee.of(payment.getAmount());
         BigDecimal deducted = walletService.offsetDebt(
-            profile.getUser().getId(), payment.getAmount().subtract(commission), payment.getBooking().getId());
+            profile.getId(), payment.getAmount().subtract(commission), payment.getBooking().getId());
         payment.setCommissionAmount(commission);
         payment.setDebtDeducted(deducted);
         payment.setPayoutStatus(PayoutStatus.PENDING);
@@ -252,7 +252,7 @@ public class StripeConnectService {
 
     @Transactional
     public Summary getSummary(String userId) {
-        DriverProfile profile = driverService.requireApprovedDriver(userId);
+        Driver profile = driverService.requireApprovedDriver(userId);
         String accountId = accountOf(profile);
         List<Payment> waiting = paymentRepository.findUntransferred(userId, PaymentMethod.STRIPE, PaymentStatus.PAID, DONE);
 
@@ -289,7 +289,7 @@ public class StripeConnectService {
         if (!isConfigured()) throw new AppException(ErrorCode.STRIPE_NOT_CONFIGURED);
     }
 
-    private static String accountOf(DriverProfile profile) {
+    private static String accountOf(Driver profile) {
         return StringUtils.hasText(profile.getStripeAccountId()) ? profile.getStripeAccountId() : null;
     }
 

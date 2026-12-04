@@ -104,9 +104,9 @@ location:
     # Bật/tắt auto-seed lúc app khởi động
     enabled: ${LOCATION_SEED_ENABLED:true}
     # Số lần retry khi Overpass fail (timeout/5xx/429)
-    max-retries: ${LOCATION_SEED_MAX_RETRIES:3}
+    max-retries: ${LOCATION_SEED_MAX_RETRIES:4}
     # Backoff ban đầu (ms) — sẽ nhân đôi sau mỗi retry, max 10s
-    initial-backoff-ms: ${LOCATION_SEED_INITIAL_BACKOFF_MS:1500}
+    initial-backoff-ms: ${LOCATION_SEED_INITIAL_BACKOFF_MS:3000}
     # Delay giữa 2 tỉnh (ms) — tránh Overpass rate-limit
     delay-between-province-ms: ${LOCATION_SEED_DELAY_MS:2000}
     # Ngưỡng wards/tỉnh tối thiểu để coi là "đủ". DB wards < province × threshold

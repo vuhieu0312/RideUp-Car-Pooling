@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "wallet_transaction", indexes = {
-    @Index(name = "idx_wallet_tx_driver", columnList = "driver_profile_id, created_at")
+    @Index(name = "idx_wallet_tx_driver", columnList = "driver_id, created_at")
 })
 @Getter
 @Setter
@@ -29,8 +29,8 @@ public class WalletTransaction {
     String id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "driver_profile_id", nullable = false)
-    DriverProfile driverProfile;
+    @JoinColumn(name = "driver_id", nullable = false)
+    Driver driver;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
