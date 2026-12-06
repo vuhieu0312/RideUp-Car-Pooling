@@ -184,8 +184,8 @@ export const completeTrip = (tripId) =>
 export const cancelTrip = (tripId, reason) =>
   api.post(`/trips/${tripId}/cancel`, null, { params: { reason } }).then((r) => r.data);
 
-export const listDriverBookings = (status) =>
-  api.get('/driver/bookings', { params: status ? { status } : {} }).then((r) => r.data.data);
+export const listDriverBookings = () =>
+  api.get('/driver/bookings').then((r) => r.data.data);
 
 export const createReport = async ({ evidence, ...fields }) => {
   const fd = new FormData();
@@ -244,6 +244,9 @@ export const reuseVehicle = (vehicleId) =>
 
 export const listMyVehicles = () =>
   api.get('/driver/vehicles').then((r) => r.data.data);
+
+export const getActiveVehicle = () =>
+  api.get('/driver/vehicles/active').then((r) => r.data.data);
 
 export const getMyProfile = () =>
   api.get('/users/me').then((r) => r.data.data);

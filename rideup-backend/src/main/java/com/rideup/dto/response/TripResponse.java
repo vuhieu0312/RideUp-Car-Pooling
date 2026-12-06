@@ -19,15 +19,11 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TripResponse {
     String id;
-    String routeId;
     String driverId;
     String vehicleId;
     String startProvinceId;
     String endProvinceId;
-    String startAddressText;
-    String endAddressText;
     LocalDateTime departureTime;
-    LocalDateTime estimatedArrivalTime;
     Integer seatTotal;
     Integer seatAvailable;
     BigDecimal priceVnd;
@@ -39,12 +35,4 @@ public class TripResponse {
     List<TripStopResponse> stops;
 
     String driverName;
-    String driverEmail;
-    String driverPhone;
-    String avatarUrl;
-    Double driverRating;
-
-    String vehicleImage;
-    String vehicleBrand;
-    String vehicleModel;
 }

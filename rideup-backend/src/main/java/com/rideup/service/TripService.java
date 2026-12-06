@@ -19,7 +19,6 @@ import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
 import com.rideup.repository.BookingRepository;
 import com.rideup.repository.DriverRepository;
-import com.rideup.repository.ProvinceRepository;
 import com.rideup.repository.TripRepository;
 import com.rideup.repository.WardRepository;
 import lombok.AccessLevel;
@@ -48,7 +47,6 @@ public class TripService {
     TripRepository tripRepository;
     WardRepository wardRepository;
     WalletService walletService;
-    ProvinceRepository provinceRepository;
     DriverService driverService;
     VehicleService vehicleService;
     LocationService locationService;
@@ -245,25 +243,6 @@ public class TripService {
         }
         tripRepository.save(trip);
         realtimeService.tripChanged(trip);
-    }
-
-    @Transactional
-    public TripResponse confirm(String tripId, String driverUserId) {
-        Trip trip = tripRepository.findById(tripId)
-                .orElseThrow(() -> new AppException(
-                        HttpStatus.NOT_FOUND, 404,
-                        "Không tìm thấy chuyến"));
-        if (!trip.getDriver().getId().equals(driverUserId)) {
-            throw new AppException(
-                    HttpStatus.FORBIDDEN, 403,
-                    "Bạn không sở hữu chuyến này");
-        }
-        if (trip.getStatus() != TripStatus.OPEN && trip.getStatus() != TripStatus.FULL) {
-            throw new AppException(
-                    HttpStatus.BAD_REQUEST, 400,
-                    "Chuyến không ở trạng thái OPEN/FULL");
-        }
-        return toResponse(trip);
     }
 
     @Transactional
