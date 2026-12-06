@@ -123,8 +123,8 @@ export const login = (email, password) =>
 export const registerCustomer = (fullName, email, phone, password) =>
   api.post('/auth/register', { fullName, email, phone, password, role: 'CUSTOMER' }).then((r) => r.data.data);
 
-export const listProvinces = (keyword) =>
-  api.get('/locations/provinces', { params: keyword ? { keyword } : {} }).then((r) => r.data.data);
+export const listProvinces = () =>
+  api.get('/locations/provinces').then((r) => r.data.data);
 
 export const listWards = (provinceId, keyword) =>
   api.get('/locations/wards', {

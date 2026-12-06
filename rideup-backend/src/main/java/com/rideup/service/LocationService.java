@@ -25,12 +25,8 @@ public class LocationService {
     ProvinceRepository provinceRepository;
     WardRepository wardRepository;
 
-    public List<ProvinceResponse> listProvinces(String keyword) {
-        List<Province> all = provinceRepository.findAll();
-        return all.stream()
-            .filter(p -> keyword == null || keyword.isBlank()
-                || p.getName().toLowerCase().contains(keyword.toLowerCase())
-                || (p.getCode() != null && p.getCode().toLowerCase().contains(keyword.toLowerCase())))
+    public List<ProvinceResponse> listProvinces() {
+        return provinceRepository.findAll().stream()
             .sorted(Comparator.comparing(Province::getName, String.CASE_INSENSITIVE_ORDER))
             .map(this::toProvinceResponse)
             .toList();

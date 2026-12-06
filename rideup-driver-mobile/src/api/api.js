@@ -161,8 +161,8 @@ export const getDriverProfile = () =>
 export const getDriverStatus = () =>
   api.get('/driver/status').then((r) => r.data.data);
 
-export const listProvinces = (keyword) =>
-  api.get('/locations/provinces', { params: keyword ? { keyword } : {} }).then((r) => r.data.data);
+export const listProvinces = () =>
+  api.get('/locations/provinces').then((r) => r.data.data);
 
 export const listWards = (provinceId, keyword) =>
   api.get('/locations/wards', {
