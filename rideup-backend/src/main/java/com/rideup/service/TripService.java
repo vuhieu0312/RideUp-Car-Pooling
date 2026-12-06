@@ -253,7 +253,7 @@ public class TripService {
         if (!trip.getDriver().getId().equals(driverUserId)) {
             throw new AppException(HttpStatus.FORBIDDEN, 403, "Bạn không sở hữu chuyến này");
         }
-        walletService.requireWithinDebtLimit(driverUserId);
+        walletService.requireWithinDebtLimit(trip.getDriver());
         if (trip.getStatus() != TripStatus.OPEN && trip.getStatus() != TripStatus.FULL) {
             throw new AppException(HttpStatus.BAD_REQUEST, 400,
                 "Chỉ chuyến OPEN/FULL mới có thể bắt đầu (hiện tại: " + trip.getStatus() + ")");
