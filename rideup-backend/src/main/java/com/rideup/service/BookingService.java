@@ -215,7 +215,7 @@ public class BookingService {
         Booking booking = bookingRepository.findById(bookingId)
             .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
         ensureDriverOwnsTrip(booking, driverUserId);
-        walletService.requireWithinDebtLimit(driverUserId);
+        walletService.requireWithinDebtLimit(booking.getTrip().getDriver());
 
         if (booking.getStatus() != BookingStatus.WAITING_DRIVER_APPROVAL) {
             throw AppException.badRequest("Yêu cầu đặt chỗ không ở trạng thái chờ duyệt");

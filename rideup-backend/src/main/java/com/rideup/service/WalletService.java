@@ -86,11 +86,6 @@ public class WalletService {
             platformFee.getPercent(), minDeposit, walletSettings.getDebtLimit(), StringUtils.hasText(Stripe.apiKey), items);
     }
 
-    @Transactional(readOnly = true)
-    public void requireWithinDebtLimit(String driverUserId) {
-        driverRepository.findById(driverUserId).ifPresent(d -> requireWithinDebtLimit(d));
-    }
-
     public void requireWithinDebtLimit(Driver driver) {
         BigDecimal limit = BigDecimal.valueOf(walletSettings.getDebtLimit());
         if (debtOf(balanceOf(driver)).compareTo(limit) > 0) {
