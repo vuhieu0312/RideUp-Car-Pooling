@@ -85,9 +85,9 @@ public class GlobalExceptionHandler {
             ? ex.getMostSpecificCause().getMessage() : "";
         String userMessage;
         if (rootMsg.contains("uk_booking_active_per_customer_trip")) {
-            userMessage = "Bạn đã có booking đang hoạt động cho chuyến này. Vui lòng huỷ booking cũ trước khi đặt lại.";
+            userMessage = "Bạn đã có yêu cầu đặt chỗ đang hoạt động cho chuyến này. Vui lòng huỷ yêu cầu cũ trước khi đặt lại.";
         } else if (rootMsg.contains("Duplicate entry") && rootMsg.contains("booking_code")) {
-            userMessage = "Mã booking bị trùng, vui lòng thử lại.";
+            userMessage = "Mã đặt chỗ bị trùng, vui lòng thử lại.";
         } else if (rootMsg.contains("foreign key") || rootMsg.contains("FOREIGN KEY")) {
             userMessage = "Dữ liệu liên quan không tồn tại (trip/ward/user).";
         } else {

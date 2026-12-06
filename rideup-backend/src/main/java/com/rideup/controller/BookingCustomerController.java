@@ -54,7 +54,7 @@ public class BookingCustomerController {
         Authentication auth
     ) {
         return ApiResponse.success(
-            "Đã huỷ booking",
+            "Đã huỷ yêu cầu đặt chỗ",
             bookingService.cancelByCustomer(bookingId, currentUserId(auth), reason)
         );
     }

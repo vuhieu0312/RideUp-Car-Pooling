@@ -59,7 +59,7 @@ public class ReviewService {
             List.of(BookingStatus.PENDING_PAYMENT, BookingStatus.WAITING_DRIVER_APPROVAL, BookingStatus.CONFIRMED, BookingStatus.COMPLETED)
         );
         if (!hasBooked) {
-            throw AppException.forbidden("Bạn không có booking cho chuyến này");
+            throw AppException.forbidden("Bạn không có yêu cầu đặt chỗ cho chuyến này");
         }
 
         if (reviewRepository.existsByTripIdAndCustomerId(tripId, userId)) {
@@ -100,14 +100,14 @@ public class ReviewService {
     @Transactional
     public ReviewResponse createBookingReview(String userId, String bookingId, CreateReviewRequest req) {
         Booking booking = bookingRepository.findById(bookingId)
-            .orElseThrow(() -> AppException.notFound("Không tìm thấy booking"));
+            .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
 
         if (!booking.getCustomer().getId().equals(userId)) {
-            throw AppException.forbidden("Bạn không có booking này");
+            throw AppException.forbidden("Bạn không có yêu cầu đặt chỗ này");
         }
         if (booking.getStatus() != BookingStatus.COMPLETED
             || booking.getTrip().getStatus() != TripStatus.COMPLETED) {
-            throw AppException.badRequest("Chỉ đánh giá được booking đã hoàn thành");
+            throw AppException.badRequest("Chỉ đánh giá được chuyến đã hoàn thành");
         }
 
         return createReview(userId, booking.getTrip().getId(), req);
