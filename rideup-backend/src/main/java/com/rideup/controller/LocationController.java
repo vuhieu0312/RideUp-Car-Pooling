@@ -24,10 +24,8 @@ public class LocationController {
     LocationService locationService;
 
     @GetMapping("/provinces")
-    public ApiResponse<List<ProvinceResponse>> listProvinces(
-        @RequestParam(required = false) String keyword
-    ) {
-        return ApiResponse.success(locationService.listProvinces(keyword));
+    public ApiResponse<List<ProvinceResponse>> listProvinces() {
+        return ApiResponse.success(locationService.listProvinces());
     }
 
     @GetMapping("/provinces/{id}")
