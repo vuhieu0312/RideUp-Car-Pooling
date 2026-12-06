@@ -34,16 +34,16 @@ public class PaymentController {
             PaymentResponse.from(paymentService.getPaymentByBookingId(bookingId, currentUserId(auth))));
     }
 
-    @PostMapping("/create-intent")
+    @PostMapping("/client-secret")
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ApiResponse<Map<String, String>> createPaymentIntent(
+    public ApiResponse<Map<String, String>> getClientSecret(
             @RequestBody Map<String, String> request,
             Authentication auth) {
         String bookingId = request == null ? null : request.get("bookingId");
         if (bookingId == null || bookingId.isBlank()) {
             throw new com.rideup.exception.AppException(com.rideup.exception.ErrorCode.BOOKING_REQUEST_INVALID);
         }
-        Map<String, String> result = paymentService.createPaymentIntentForBooking(
+        Map<String, String> result = paymentService.getClientSecret(
             bookingId, currentUserId(auth));
         return ApiResponse.success("PaymentIntent created", result);
     }
