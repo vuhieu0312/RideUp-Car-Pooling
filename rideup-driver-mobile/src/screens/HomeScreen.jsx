@@ -77,7 +77,7 @@ export default function HomeScreen({ navigation }) {
             </TouchableOpacity>
           </View>
           <Text style={styles.heroTitle}>Sẵn sàng chở khách?</Text>
-          <Text style={styles.heroSubtitle}>Tạo chuyến nhanh — đón khách dọc đường</Text>
+          <Text style={styles.heroSubtitle}>Tạo chuyến và nhận khách đi cùng đường.</Text>
           <LinearGradient pointerEvents="none" colors={['rgba(247,250,249,0)', colors.bg]} style={styles.heroFade} />
         </ImageBackground>
 

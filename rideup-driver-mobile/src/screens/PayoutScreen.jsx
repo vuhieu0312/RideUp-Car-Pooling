@@ -153,13 +153,13 @@ export default function PayoutScreen({ navigation }) {
               icon="cash-plus"
               onPress={onDeposit}
               loading={depositing}
-              disabled={busy || depositing || !wallet.depositEnabled}
-              buttonColor={wallet.debt > 0 ? '#dc2626' : colors.primary}
+              disabled={busy || depositing || !wallet.depositEnabled || !(Number(wallet.debt) > 0)}
+              buttonColor="#dc2626"
               style={styles.depositBtn}
               contentStyle={{ paddingVertical: 6 }}
               labelStyle={{ fontSize: 15, fontWeight: '700' }}
             >
-              {wallet.debt > 0 ? `Nạp ${fmtVnd(Math.max(wallet.debt, wallet.minDeposit))} để trả nợ` : 'Nạp tiền'}
+              Thanh toán nợ {fmtVnd(Math.ceil(wallet.debt))}
             </Button>
 
             {(wallet.transactions || []).length > 0 && (

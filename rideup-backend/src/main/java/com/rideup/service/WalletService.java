@@ -270,8 +270,10 @@ public class WalletService {
     private long resolveAmount(Driver profile, Long requested) {
         BigDecimal balance = balanceOf(profile);
         long debt = balance.signum() < 0 ? balance.negate().setScale(0, java.math.RoundingMode.CEILING).longValue() : 0;
-        long amount = requested != null ? requested : Math.max(debt, minDeposit);
-        if (amount < minDeposit) throw new AppException(ErrorCode.WALLET_DEPOSIT_TOO_SMALL);
+        long amount = requested != null ? requested : debt;
+        if (amount <= 0 || (amount != debt && amount < minDeposit)) {
+            throw new AppException(ErrorCode.WALLET_DEPOSIT_TOO_SMALL);
+        }
         return amount;
     }
 
