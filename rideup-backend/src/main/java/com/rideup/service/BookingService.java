@@ -352,7 +352,6 @@ public class BookingService {
         payment.setPaidAt(LocalDateTime.now());
         walletService.accrueCashCommission(payment, driverUserId);
         paymentRepository.save(payment);
-        bookingRepository.save(booking);
         realtimeService.bookingChanged(booking);
 
         log.info("Driver {} confirmed cash payment for booking {}", driverUserId, bookingId);

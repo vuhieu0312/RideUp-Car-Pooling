@@ -107,7 +107,6 @@ public class StripeConnectService {
                 .setCapabilities(AccountCreateParams.Capabilities.builder()
                     .setTransfers(AccountCreateParams.Capabilities.Transfers.builder().setRequested(true).build())
                     .build())
-                .putMetadata("driverProfileId", profile.getId())
                 .putMetadata("userId", profile.getId())
                 .build(),
             RequestOptions.builder()
