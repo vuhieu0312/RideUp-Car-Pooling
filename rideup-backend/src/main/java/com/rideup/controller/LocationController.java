@@ -34,11 +34,8 @@ public class LocationController {
     }
 
     @GetMapping("/wards")
-    public ApiResponse<List<WardResponse>> listWards(
-        @RequestParam(required = false) String provinceId,
-        @RequestParam(required = false) String keyword
-    ) {
-        return ApiResponse.success(locationService.listWards(provinceId, keyword));
+    public ApiResponse<List<WardResponse>> listWards(@RequestParam String provinceId) {
+        return ApiResponse.success(locationService.listWards(provinceId));
     }
 
     @GetMapping("/wards/{id}")
