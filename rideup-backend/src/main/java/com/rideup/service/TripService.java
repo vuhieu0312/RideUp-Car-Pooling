@@ -268,13 +268,23 @@ public class TripService {
         trip = tripRepository.save(trip);
         log.info("Driver {} started trip {}", driverUserId, tripId);
 
-        // chuyến đã chạy thì booking chờ duyệt bị từ chối và huỷ cọc Stripe
-        List<Booking> waiting = bookingRepository.findByTripIdAndStatusIn(
-                tripId, List.of(BookingStatus.WAITING_DRIVER_APPROVAL));
-        for (Booking b : waiting) {
-            b.setStatus(BookingStatus.REJECTED_BY_DRIVER);
+        // chuyến đã chạy thì booking chờ duyệt bị từ chối, booking chưa thanh toán hết hạn, cả hai đều huỷ cọc Stripe
+        List<Booking> bookings = bookingRepository.findByTripIdAndStatusIn(tripId, List.of(
+                BookingStatus.WAITING_DRIVER_APPROVAL, BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED));
+        for (Booking b : bookings) {
+            if (b.getStatus() == BookingStatus.CONFIRMED) {
+                realtimeService.notifyUser(b.getCustomer(), NotificationType.TRIP_STARTED,
+                    "Tài xế đã bắt đầu chuyến đi",
+                    NotificationService.routeOf(trip) + " · mã " + b.getBookingCode(),
+                    b.getId(), tripId, "booking:" + b.getId() + ":TRIP_STARTED");
+                continue;
+            }
+            boolean unpaid = b.getStatus() == BookingStatus.PENDING_PAYMENT;
+            b.setStatus(unpaid ? BookingStatus.EXPIRED : BookingStatus.REJECTED_BY_DRIVER);
             b.setCancelledAt(LocalDateTime.now(VN_ZONE));
-            b.setCancelReason("Chuyến đã khởi hành, tài xế chưa duyệt booking");
+            b.setCancelReason(unpaid
+                ? "Chuyến đã khởi hành trước khi bạn thanh toán"
+                : "Chuyến đã khởi hành, tài xế chưa duyệt yêu cầu đặt chỗ");
             bookingRepository.save(b);
             realtimeService.bookingChanged(b);
             try {
@@ -282,28 +292,6 @@ public class TripService {
             } catch (Exception ex) {
                 log.warn("cancelPayment failed for booking {} when starting trip: {}", b.getId(), ex.getMessage());
             }
-        }
-        List<Booking> unpaid = bookingRepository.findByTripIdAndStatusIn(
-                tripId, List.of(BookingStatus.PENDING_PAYMENT));
-        for (Booking b : unpaid) {
-            b.setStatus(BookingStatus.EXPIRED);
-            b.setCancelledAt(LocalDateTime.now(VN_ZONE));
-            b.setCancelReason("Chuyến đã khởi hành trước khi bạn thanh toán");
-            bookingRepository.save(b);
-            realtimeService.bookingChanged(b);
-            try {
-                paymentService.cancelPayment(b.getId());
-            } catch (Exception ex) {
-                log.warn("cancelPayment failed for unpaid booking {} when starting trip: {}", b.getId(), ex.getMessage());
-            }
-        }
-        List<Booking> riding = bookingRepository.findByTripIdAndStatusIn(
-                tripId, List.of(BookingStatus.CONFIRMED));
-        for (Booking b : riding) {
-            realtimeService.notifyUser(b.getCustomer(), NotificationType.TRIP_STARTED,
-                "Tài xế đã bắt đầu chuyến đi",
-                NotificationService.routeOf(trip) + " · mã " + b.getBookingCode(),
-                b.getId(), tripId, "booking:" + b.getId() + ":TRIP_STARTED");
         }
         realtimeService.tripChanged(trip);
         return toResponse(trip);
@@ -334,25 +322,20 @@ public class TripService {
         trip = tripRepository.save(trip);
 
         for (Booking b : bookings) {
-            if (b.getPayment() != null
-                && b.getPayment().getMethod() == PaymentMethod.STRIPE
-                && b.getPayment().getStatus() == PaymentStatus.HOLDING) {
-                try {
-                    paymentService.capturePayment(b.getId());
-                } catch (Exception ex) {
-                    log.error("Capture lỗi cho booking {} của chuyến {}: {}", b.getId(), tripId, ex.getMessage());
-                }
+            try {
+                paymentService.capturePayment(b.getId());
+            } catch (Exception ex) {
+                log.error("Capture lỗi cho booking {} của chuyến {}: {}", b.getId(), tripId, ex.getMessage());
             }
             b.setStatus(BookingStatus.COMPLETED);
             bookingRepository.save(b);
             realtimeService.bookingChanged(b);
         }
 
-        driverRepository.findById(driverUserId).ifPresent(p -> {
-            int rides = p.getTotalDriverRides() == null ? 0 : p.getTotalDriverRides();
-            p.setTotalDriverRides(rides + 1);
-            driverRepository.save(p);
-        });
+        Driver driver = trip.getDriver();
+        int rides = driver.getTotalDriverRides() == null ? 0 : driver.getTotalDriverRides();
+        driver.setTotalDriverRides(rides + 1);
+        driverRepository.save(driver);
 
         log.info("Driver {} completed trip {}", driverUserId, tripId);
         realtimeService.tripChanged(trip);

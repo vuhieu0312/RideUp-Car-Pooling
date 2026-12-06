@@ -47,7 +47,7 @@ public class ReportService {
         User reportedUser = userRepository.findById(request.getReportedUserId())
             .orElseThrow(() -> AppException.notFound("Không tìm thấy người bị khiếu nại"));
         Booking booking = bookingRepository.findById(request.getBookingId())
-            .orElseThrow(() -> AppException.notFound("Không tìm thấy booking"));
+            .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
 
         if (reporter.getId().equals(reportedUser.getId())) {
             throw AppException.badRequest("Bạn không thể khiếu nại chính mình");

@@ -48,7 +48,7 @@ public class BookingDriverController {
         Authentication auth
     ) {
         return ApiResponse.success(
-            "Đã xác nhận booking",
+            "Đã xác nhận yêu cầu đặt chỗ",
             bookingService.confirm(bookingId, currentUserId(auth))
         );
     }
@@ -60,7 +60,7 @@ public class BookingDriverController {
         Authentication auth
     ) {
         return ApiResponse.success(
-            "Đã từ chối booking",
+            "Đã từ chối yêu cầu đặt chỗ",
             bookingService.reject(bookingId, currentUserId(auth), reason)
         );
     }

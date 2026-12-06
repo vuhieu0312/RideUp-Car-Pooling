@@ -6,7 +6,6 @@ import com.rideup.exception.ErrorCode;
 import com.rideup.dto.request.CreateBookingRequest;
 import com.rideup.dto.response.BookingResponse;
 import com.rideup.entity.Booking;
-import com.rideup.entity.Driver;
 import com.rideup.entity.Payment;
 import com.rideup.entity.Review;
 import com.rideup.entity.Trip;
@@ -17,7 +16,6 @@ import com.rideup.enums.PaymentMethod;
 import com.rideup.enums.PaymentStatus;
 import com.rideup.enums.TripStatus;
 import com.rideup.repository.BookingRepository;
-import com.rideup.repository.DriverRepository;
 import com.rideup.repository.PaymentRepository;
 import com.rideup.repository.ReviewRepository;
 import com.rideup.repository.TripRepository;
@@ -55,7 +53,6 @@ public class BookingService {
     final TripRepository tripRepository;
     final TripService tripService;
     final UserRepository userRepository;
-    final DriverRepository driverRepository;
     final WardRepository wardRepository;
     final PaymentRepository paymentRepository;
     final ReviewRepository reviewRepository;
@@ -78,7 +75,6 @@ public class BookingService {
                           TripRepository tripRepository,
                           TripService tripService,
                           UserRepository userRepository,
-                          DriverRepository driverRepository,
                           WardRepository wardRepository,
                           PaymentRepository paymentRepository,
                           ReviewRepository reviewRepository,
@@ -91,7 +87,6 @@ public class BookingService {
         this.tripRepository = tripRepository;
         this.tripService = tripService;
         this.userRepository = userRepository;
-        this.driverRepository = driverRepository;
         this.wardRepository = wardRepository;
         this.paymentRepository = paymentRepository;
         this.reviewRepository = reviewRepository;
@@ -129,7 +124,7 @@ public class BookingService {
             BookingStatus.CONFIRMED);
         if (bookingRepository.existsByCustomerIdAndTripIdAndStatusIn(
                 userId, trip.getId(), List.copyOf(activeStatuses))) {
-            throw AppException.conflict("Bạn đã có booking đang chờ hoặc đã xác nhận cho chuyến này");
+            throw AppException.conflict("Bạn đã có yêu cầu đặt chỗ đang chờ hoặc đã xác nhận cho chuyến này");
         }
 
         // không trừ ghế lúc đặt, tài xế duyệt mới trừ
@@ -173,7 +168,7 @@ public class BookingService {
         } catch (DataIntegrityViolationException ex) {
             log.warn("DataIntegrityViolation on booking save trip={} user={}: {}",
                 trip.getId(), userId, ex.getMostSpecificCause().getMessage());
-            throw AppException.conflict("Không thể tạo booking (ràng buộc dữ liệu)");
+            throw AppException.conflict("Không thể tạo yêu cầu đặt chỗ (ràng buộc dữ liệu)");
         }
 
         Payment payment = Payment.builder()
@@ -208,24 +203,22 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<BookingResponse> listMyTripBookings(String userId, BookingStatus status) {
-        Driver driver = driverRepository.findById(userId)
-            .orElseThrow(() -> AppException.notFound("Chưa có hồ sơ tài xế"));
         List<Booking> bookings = (status == null)
-            ? bookingRepository.findAllByDriverId(driver.getId())
+            ? bookingRepository.findAllByDriverId(userId)
             : bookingRepository.findByDriverIdAndStatusIn(
-                driver.getId(), List.of(status));
+                userId, List.of(status));
         return bookings.stream().map(this::toResponse).toList();
     }
 
     @Transactional
     public BookingResponse confirm(String bookingId, String driverUserId) {
         Booking booking = bookingRepository.findById(bookingId)
-            .orElseThrow(() -> AppException.notFound("Không tìm thấy booking"));
+            .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
         ensureDriverOwnsTrip(booking, driverUserId);
         walletService.requireWithinDebtLimit(driverUserId);
 
         if (booking.getStatus() != BookingStatus.WAITING_DRIVER_APPROVAL) {
-            throw AppException.badRequest("Booking không ở trạng thái chờ duyệt");
+            throw AppException.badRequest("Yêu cầu đặt chỗ không ở trạng thái chờ duyệt");
         }
 
         // chuyến đã chạy thì không duyệt được
@@ -240,16 +233,14 @@ public class BookingService {
 
         booking.setStatus(BookingStatus.CONFIRMED);
         booking = bookingRepository.save(booking);
-        final String chatBookingId = booking.getId();
         final String chatCustomerId = booking.getCustomer().getId();
-        final String chatDriverId = booking.getTrip().getDriver().getId();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 try {
-                    conversationService.createIfNotExist(chatBookingId, chatCustomerId, chatDriverId);
+                    conversationService.createIfNotExist(bookingId, chatCustomerId, driverUserId);
                 } catch (Exception e) {
-                    log.warn("Không tạo được phòng chat cho booking {}: {}", chatBookingId, e.getMessage());
+                    log.warn("Không tạo được phòng chat cho booking {}: {}", bookingId, e.getMessage());
                 }
             }
         });
@@ -261,11 +252,11 @@ public class BookingService {
     @Transactional
     public BookingResponse reject(String bookingId, String driverUserId, String reason) {
         Booking booking = bookingRepository.findById(bookingId)
-            .orElseThrow(() -> AppException.notFound("Không tìm thấy booking"));
+            .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
         ensureDriverOwnsTrip(booking, driverUserId);
 
         if (booking.getStatus() != BookingStatus.WAITING_DRIVER_APPROVAL) {
-            throw AppException.badRequest("Booking không ở trạng thái chờ duyệt");
+            throw AppException.badRequest("Yêu cầu đặt chỗ không ở trạng thái chờ duyệt");
         }
 
         // chuyến đã chạy thì không từ chối được
@@ -292,22 +283,22 @@ public class BookingService {
     @Transactional
     public BookingResponse cancelByCustomer(String bookingId, String userId, String reason) {
         Booking booking = bookingRepository.findById(bookingId)
-            .orElseThrow(() -> AppException.notFound("Không tìm thấy booking"));
+            .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
         if (!booking.getCustomer().getId().equals(userId)) {
-            throw AppException.forbidden("Bạn không có quyền huỷ booking này");
+            throw AppException.forbidden("Bạn không có quyền huỷ yêu cầu đặt chỗ này");
         }
         BookingStatus prevBookingStatus = booking.getStatus();
         boolean cancellable = prevBookingStatus == BookingStatus.PENDING_PAYMENT
             || prevBookingStatus == BookingStatus.WAITING_DRIVER_APPROVAL
             || prevBookingStatus == BookingStatus.CONFIRMED;
         if (!cancellable) {
-            throw AppException.badRequest("Booking không thể huỷ");
+            throw AppException.badRequest("Yêu cầu đặt chỗ không thể huỷ");
         }
         // đã duyệt mà chuyến đã chạy thì không cho huỷ (tránh đi xe xong huỷ lấy lại tiền)
         TripStatus tripStatus = booking.getTrip().getStatus();
         if (prevBookingStatus == BookingStatus.CONFIRMED
             && (tripStatus == TripStatus.STARTED || tripStatus == TripStatus.COMPLETED)) {
-            throw AppException.badRequest("Chuyến đã khởi hành, không thể huỷ booking");
+            throw AppException.badRequest("Chuyến đã khởi hành, không thể huỷ yêu cầu đặt chỗ");
         }
 
         booking.setStatus(BookingStatus.CANCELLED_BY_USER);
@@ -332,22 +323,22 @@ public class BookingService {
     @Transactional
     public BookingResponse confirmCashPayment(String bookingId, String driverUserId) {
         Booking booking = bookingRepository.findById(bookingId)
-            .orElseThrow(() -> AppException.notFound("Không tìm thấy booking"));
+            .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
         ensureDriverOwnsTrip(booking, driverUserId);
 
         if (booking.getPayment() == null) {
-            throw AppException.notFound("Booking chưa có payment");
+            throw AppException.notFound("Yêu cầu đặt chỗ chưa có thanh toán");
         }
         Payment payment = booking.getPayment();
         if (payment.getMethod() != PaymentMethod.CASH) {
-            throw AppException.badRequest("Booking này không phải CASH");
+            throw AppException.badRequest("Yêu cầu đặt chỗ này không phải thanh toán tiền mặt");
         }
         if (payment.getStatus() == PaymentStatus.PAID) {
             log.info("confirmCashPayment idempotent noop for booking={} (already PAID)", bookingId);
             return toResponse(booking);
         }
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
-            throw AppException.badRequest("Chỉ xác nhận đã nhận tiền khi booking đã được duyệt và chuyến chưa kết thúc");
+            throw AppException.badRequest("Chỉ xác nhận đã nhận tiền khi yêu cầu đặt chỗ đã được duyệt và chuyến chưa kết thúc");
         }
         if (booking.getTrip().getStatus() != TripStatus.STARTED) {
             throw AppException.badRequest("Chỉ xác nhận đã nhận tiền khi chuyến đã bắt đầu");
