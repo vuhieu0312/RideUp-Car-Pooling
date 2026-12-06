@@ -8,6 +8,7 @@ import com.rideup.entity.Customer;
 import com.rideup.enums.BookingStatus;
 import com.rideup.enums.PaymentMethod;
 import com.rideup.enums.PaymentStatus;
+import com.rideup.enums.TripStatus;
 import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
 import com.rideup.repository.BookingRepository;
@@ -129,6 +130,14 @@ public class PaymentService {
             log.info("authorizePayment idempotent noop for payment={} status={}",
                 paymentId, payment.getStatus());
             return payment;
+        }
+        if (isTooLateToPay(payment.getBooking())) {
+            String tid = payment.getTransactionId();
+            if (tid != null && !tid.isBlank()) {
+                cancelStripe(tid, payment.getBooking() != null ? payment.getBooking().getId() : null);
+            }
+            log.warn("Từ chối authorize payment={}: booking/chuyến không còn nhận thanh toán", paymentId);
+            throw new AppException(ErrorCode.BOOKING_PAYMENT_TOO_LATE);
         }
         if (payment.getStatus() == PaymentStatus.FAILED
             || payment.getStatus() == PaymentStatus.VOIDED) {
@@ -455,6 +464,16 @@ public class PaymentService {
         }
         Payment payment = paymentRepository.findById(paymentId).orElse(null);
         if (payment == null) return;
+        boolean tooLate = isTooLateToPay(payment.getBooking());
+        if (payment.getStatus() == PaymentStatus.VOIDED || (payment.getStatus() == PaymentStatus.PENDING && tooLate)) {
+            log.warn("Webhook: payment {} đã huỷ hoặc chuyến đã khởi hành, huỷ hold PI={}", paymentId, intent.getId());
+            cancelStripe(intent.getId(), payment.getBooking() != null ? payment.getBooking().getId() : null);
+            if (payment.getStatus() == PaymentStatus.PENDING) {
+                payment.setStatus(PaymentStatus.VOIDED);
+                paymentRepository.save(payment);
+            }
+            return;
+        }
         if (payment.getStatus() != PaymentStatus.PENDING) {
             log.debug("Payment {} not PENDING, skip (status={})", paymentId, payment.getStatus());
             return;
@@ -548,6 +567,12 @@ public class PaymentService {
         }
         Payment payment = paymentRepository.findByTransactionId(charge.getPaymentIntent()).orElse(null);
         markVoidedByStripe(payment, "charge.expired");
+    }
+
+    private static boolean isTooLateToPay(Booking booking) {
+        if (booking == null || booking.getStatus() != BookingStatus.PENDING_PAYMENT) return true;
+        TripStatus tripStatus = booking.getTrip() != null ? booking.getTrip().getStatus() : null;
+        return tripStatus != TripStatus.OPEN && tripStatus != TripStatus.FULL;
     }
 
     private StripeObject eventObject(Event event) {

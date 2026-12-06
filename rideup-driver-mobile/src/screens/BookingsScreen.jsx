@@ -439,7 +439,7 @@ export default function BookingsScreen({ navigation, route }) {
                 )}
                 {b.status === 'CONFIRMED' && (
                   <>
-                    {isCash && b.paymentStatus !== 'PAID' && (
+                    {isCash && b.paymentStatus !== 'PAID' && b.tripStatus === 'STARTED' && (
                       <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => doConfirmCash(b)}>
                         <IconText name="cash" size={14} center textStyle={styles.btnSecondaryText}>Đã nhận tiền</IconText>
                       </TouchableOpacity>

@@ -64,6 +64,11 @@ export function usePayment() {
         });
       } catch (authErr) {
         console.warn('authorizePayment failed:', authErr);
+        const authMessage = authErr?.response?.data?.message;
+        if (authMessage) {
+          dialog.alert('Không thể thanh toán', authMessage);
+          return { success: false, paymentIntentId };
+        }
         dialog.alert('Đang xử lý thanh toán', 'Giao dịch của bạn đang được xác nhận.');
         return { success: false, paymentIntentId, authorizeFailed: true };
       }

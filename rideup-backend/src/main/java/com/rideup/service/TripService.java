@@ -304,6 +304,20 @@ public class TripService {
                 log.warn("cancelPayment failed for booking {} when starting trip: {}", b.getId(), ex.getMessage());
             }
         }
+        List<Booking> unpaid = bookingRepository.findByTripIdAndStatusIn(
+                tripId, List.of(BookingStatus.PENDING_PAYMENT));
+        for (Booking b : unpaid) {
+            b.setStatus(BookingStatus.EXPIRED);
+            b.setCancelledAt(LocalDateTime.now(VN_ZONE));
+            b.setCancelReason("Chuyến đã khởi hành trước khi bạn thanh toán");
+            bookingRepository.save(b);
+            realtimeService.bookingChanged(b);
+            try {
+                paymentService.cancelPayment(b.getId());
+            } catch (Exception ex) {
+                log.warn("cancelPayment failed for unpaid booking {} when starting trip: {}", b.getId(), ex.getMessage());
+            }
+        }
         List<Booking> riding = bookingRepository.findByTripIdAndStatusIn(
                 tripId, List.of(BookingStatus.CONFIRMED));
         for (Booking b : riding) {

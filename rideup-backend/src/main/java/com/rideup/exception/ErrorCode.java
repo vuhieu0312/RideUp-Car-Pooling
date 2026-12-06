@@ -57,7 +57,8 @@ public enum ErrorCode {
     WALLET_IN_DEBT                  (1056, "Nợ hoa hồng đã vượt hạn mức, vui lòng nạp tiền để tiếp tục nhận chuyến", HttpStatus.FORBIDDEN),
     WALLET_DEPOSIT_TOO_SMALL        (1057, "Số tiền nạp quá nhỏ",                      HttpStatus.BAD_REQUEST),
     WALLET_DEPOSIT_NOT_PAID         (1058, "Giao dịch nạp tiền chưa thanh toán thành công", HttpStatus.BAD_REQUEST),
-    CASH_NOT_CONFIRMED              (1059, "Vui lòng xác nhận đã thu tiền mặt trước khi kết thúc chuyến", HttpStatus.BAD_REQUEST);
+    CASH_NOT_CONFIRMED              (1059, "Vui lòng xác nhận đã thu tiền mặt trước khi kết thúc chuyến", HttpStatus.BAD_REQUEST),
+    BOOKING_PAYMENT_TOO_LATE        (1060, "Chuyến đã khởi hành hoặc yêu cầu đặt chỗ không còn hiệu lực, giao dịch đã được huỷ và tiền sẽ được hoàn về thẻ", HttpStatus.BAD_REQUEST);
 
     private final int code;
     private final String message;
