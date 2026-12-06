@@ -2,7 +2,7 @@
 import { useState, useCallback } from 'react';
 import * as Linking from 'expo-linking';
 import { useStripe } from '@stripe/stripe-react-native';
-import { authorizePayment, createPaymentIntent } from '../api/api';
+import { authorizePayment, getClientSecret } from '../api/api';
 import { useDialog } from '../components/AppDialog';
 
 export function usePayment() {
@@ -22,7 +22,7 @@ export function usePayment() {
     setLoading(true);
     try {
       // backend tự kiểm tra chủ booking và tính amount
-      const { clientSecret } = await createPaymentIntent(bookingId);
+      const { clientSecret } = await getClientSecret(bookingId);
       if (!clientSecret) {
         dialog.alert('Không thể thanh toán', 'Vui lòng thử lại sau.');
         return { success: false };
