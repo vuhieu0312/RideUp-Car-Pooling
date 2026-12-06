@@ -186,8 +186,8 @@ export const cancelBooking = (id, reason) =>
 export const authorizePayment = ({ paymentId, transactionId }) =>
   api.post(`/payments/${paymentId}/authorize`, { transactionId }).then((r) => r.data);
 
-export const createPaymentIntent = (bookingId) =>
-  api.post('/payments/create-intent', { bookingId }).then((r) => r.data.data);
+export const getClientSecret = (bookingId) =>
+  api.post('/payments/client-secret', { bookingId }).then((r) => r.data.data);
 
 export const getMyProfile = () =>
   api.get('/users/me').then((r) => r.data.data);

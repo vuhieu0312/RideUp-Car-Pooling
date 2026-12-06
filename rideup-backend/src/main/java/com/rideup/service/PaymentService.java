@@ -4,7 +4,7 @@ import com.rideup.constant.RedisKey;
 import com.rideup.constant.RedisKeyTTL;
 import com.rideup.entity.Booking;
 import com.rideup.entity.Payment;
-import com.rideup.entity.User;
+import com.rideup.entity.Customer;
 import com.rideup.enums.BookingStatus;
 import com.rideup.enums.PaymentMethod;
 import com.rideup.enums.PaymentStatus;
@@ -107,7 +107,7 @@ public class PaymentService {
         }
     }
 
-    // payment phải thuộc booking của user này, không thì trả 404 để không lộ thông tin
+    // payment phải thuộc booking của khách hàng này, không thì trả 404 để không lộ thông tin
     private Payment requireOwnPayment(String paymentId, String userId) {
         Payment payment = paymentRepository.findById(paymentId)
             .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
@@ -121,21 +121,9 @@ public class PaymentService {
 
     @Transactional
     public Payment authorizePayment(String paymentId, String transactionId, String userId) {
-        requireOwnPayment(paymentId, userId);
-        return authorizePayment(paymentId, transactionId);
-    }
-
-    @Transactional
-    public Payment markPaymentFailed(String paymentId, String reason, String userId) {
-        requireOwnPayment(paymentId, userId);
-        return markPaymentFailed(paymentId, reason);
-    }
-
-    @Transactional
-    public Payment authorizePayment(String paymentId, String transactionId) {
-        Payment payment = paymentRepository.findById(paymentId)
-            .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
-
+        //kiểm tra payment phải đúng của khách hàng đó thì mới cho thanh toán
+        Payment payment = requireOwnPayment(paymentId, userId);
+        //nếu status là holding hoặc paid thì không cho thanh toán nữa tránh trùng
         if (payment.getStatus() == PaymentStatus.HOLDING
             || payment.getStatus() == PaymentStatus.PAID) {
             log.info("authorizePayment idempotent noop for payment={} status={}",
@@ -195,9 +183,8 @@ public class PaymentService {
     }
 
     @Transactional
-    public Payment markPaymentFailed(String paymentId, String reason) {
-        Payment payment = paymentRepository.findById(paymentId)
-            .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
+    public Payment markPaymentFailed(String paymentId, String reason, String userId) {
+        Payment payment = requireOwnPayment(paymentId, userId);
 
         if (payment.getStatus() == PaymentStatus.PAID) {
             throw new AppException(ErrorCode.PAYMENT_STATUS_INVALID);
@@ -334,11 +321,11 @@ public class PaymentService {
 
 
     @Transactional
-    public Map<String, String> createPaymentIntentForBooking(String bookingId, String userId) {
+    public Map<String, String> getClientSecret(String bookingId, String userId) {
         Booking booking = bookingRepository.findById(bookingId)
             .orElseThrow(() -> new AppException(ErrorCode.BOOKING_NOT_FOUND));
 
-        User customer = booking.getCustomer();
+        Customer customer = booking.getCustomer();
         if (customer == null || !customer.getId().equals(userId)) {
             throw new AppException(ErrorCode.BOOKING_NOT_FOUND);  // 404 để không lộ thông tin
         }
@@ -359,50 +346,17 @@ public class PaymentService {
         }
 
         // PI đã tạo lúc đặt chỗ, client_secret không lưu DB nên lấy lại từ Stripe
-        if (payment.getTransactionId() != null) {
-            try {
-                PaymentIntent existing = PaymentIntent.retrieve(payment.getTransactionId());
-                log.info("createPaymentIntentForBooking: reuse existing PI={} for booking={} user={}",
-                    existing.getId(), bookingId, userId);
-                return Map.of("clientSecret", existing.getClientSecret());
-            } catch (StripeException e) {
-                log.error("Retrieve PI {} failed for booking {}: {}",
-                    payment.getTransactionId(), bookingId, e.getMessage());
-                throw new AppException(ErrorCode.STRIPE_PAYMENT_FAILED);
-            }
+        if (payment.getTransactionId() == null) {
+            throw new AppException(ErrorCode.STRIPE_PAYMENT_FAILED);
         }
-
         try {
-            PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
-                .setAmount(payment.getAmount().longValue())
-                .setCurrency(currencyCode.toLowerCase())
-                .setCaptureMethod(PaymentIntentCreateParams.CaptureMethod.MANUAL)
-                .setAutomaticPaymentMethods(
-                    PaymentIntentCreateParams.AutomaticPaymentMethods.builder()
-                        .setEnabled(true)
-                        .build())
-                .setDescription("RideUp booking " + booking.getBookingCode())
-                .putMetadata("bookingId", booking.getId())
-                .putMetadata("paymentId", payment.getId())
-                .putMetadata("bookingCode", booking.getBookingCode())
-                .putMetadata("userId", userId)
-                .build();
-
-            RequestOptions options = RequestOptions.builder()
-                .setIdempotencyKey("pi-create-" + payment.getId())
-                .build();
-
-            PaymentIntent intent = PaymentIntent.create(params, options);
-            payment.setTransactionId(intent.getId());
-            paymentRepository.save(payment);
-
-            log.info("createPaymentIntentForBooking: PI={} for booking={} user={}",
-                intent.getId(), bookingId, userId);
-
-            return Map.of("clientSecret", intent.getClientSecret());
+            PaymentIntent existing = PaymentIntent.retrieve(payment.getTransactionId());
+            log.info("getClientSecret: PI={} for booking={} user={}",
+                existing.getId(), bookingId, userId);
+            return Map.of("clientSecret", existing.getClientSecret());
         } catch (StripeException e) {
-            log.error("createPaymentIntentForBooking failed for booking {}: {}",
-                bookingId, e.getMessage());
+            log.error("Retrieve PI {} failed for booking {}: {}",
+                payment.getTransactionId(), bookingId, e.getMessage());
             throw new AppException(ErrorCode.STRIPE_PAYMENT_FAILED);
         }
     }
@@ -492,7 +446,6 @@ public class PaymentService {
         }
     }
 
-    @Transactional
     protected void handleAmountCapturableUpdated(Event event) {
         PaymentIntent intent = (PaymentIntent) eventObject(event);
         String paymentId = intent.getMetadata().get("paymentId");
@@ -519,7 +472,6 @@ public class PaymentService {
             paymentId, PaymentStatus.HOLDING);
     }
 
-    @Transactional
     protected void handlePaymentIntentSucceeded(Event event) {
         PaymentIntent intent = (PaymentIntent) eventObject(event);
         if (WalletService.isDeposit(intent.getMetadata())) {
@@ -552,7 +504,6 @@ public class PaymentService {
         log.info("Webhook: payment {} → PAID (booking {})", paymentId, booking.getId());
     }
 
-    @Transactional
     protected void handlePaymentIntentFailed(Event event) {
         PaymentIntent intent = (PaymentIntent) eventObject(event);
         String paymentId = intent.getMetadata().get("paymentId");

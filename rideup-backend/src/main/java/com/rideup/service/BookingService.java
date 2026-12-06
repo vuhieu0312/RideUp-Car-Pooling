@@ -103,7 +103,6 @@ public class BookingService {
     }
 
     // 1 transaction, lỗi bước nào (kể cả Stripe) cũng rollback cả booking và payment
-    // ghế chỉ bị trừ khi tài xế duyệt nên không cần retry lock
     @Transactional
     public BookingResponse createBooking(String userId, CreateBookingRequest req) {
         Customer customer = userRepository.findById(userId)
@@ -120,10 +119,6 @@ public class BookingService {
 
         if (trip.getDepartureTime() != null && trip.getDepartureTime().isBefore(LocalDateTime.now(TripService.VN_ZONE))) {
             throw new AppException(ErrorCode.BOOKING_TRIP_DEPARTED);
-        }
-
-        if (trip.getDriver().getId().equals(userId)) {
-            throw AppException.badRequest("Không thể đặt chuyến của chính mình");
         }
 
         int seats = req.getSeatCount() == null ? 1 : req.getSeatCount();
