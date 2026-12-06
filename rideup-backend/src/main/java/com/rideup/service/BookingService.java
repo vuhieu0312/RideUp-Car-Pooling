@@ -349,6 +349,9 @@ public class BookingService {
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
             throw AppException.badRequest("Chỉ xác nhận đã nhận tiền khi booking đã được duyệt và chuyến chưa kết thúc");
         }
+        if (booking.getTrip().getStatus() != TripStatus.STARTED) {
+            throw AppException.badRequest("Chỉ xác nhận đã nhận tiền khi chuyến đã bắt đầu");
+        }
         if (payment.getStatus() != PaymentStatus.PENDING) {
             throw AppException.badRequest("Payment không ở trạng thái chờ (status="
                 + payment.getStatus() + ")");

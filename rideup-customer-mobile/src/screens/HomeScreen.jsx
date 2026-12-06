@@ -135,21 +135,21 @@ export default function HomeScreen({ navigation }) {
             </TouchableOpacity>
           </View>
           <Text style={styles.heroTitle}>Bạn muốn đi đâu?</Text>
-          <Text style={styles.heroSubtitle}>Đặt nhanh, giá rõ ràng, tài xế đã xác minh.</Text>
+          <Text style={styles.heroSubtitle}>Tìm xe ghép liên tỉnh theo ngày và điểm đón trả.</Text>
           <LinearGradient pointerEvents="none" colors={['rgba(247,250,249,0)', colors.bg]} style={styles.heroFade} />
         </ImageBackground>
 
         {/* Stats */}
-        <View style={styles.statsRow}>
+        {/*<View style={styles.statsRow}>
           <Stat icon="car-outline" value={String(upcomingCount)} label="Sắp đi" />
           <Stat icon="clipboard-text-outline" value={String(completedCount)} label="Đã hoàn thành" />
           <Stat icon="ticket-confirmation-outline" value={String(totalCount)} label="Tổng đặt chỗ" />
-        </View>
+        </View> */}
 
         {/* Search panel */}
         <View style={styles.panel}>
           <View style={styles.panelHeading}>
-            <Text style={styles.panelTitle}>Tìm chuyến ghép</Text>
+            <Text style={styles.panelTitle}>Tìm chuyến xe ghép</Text>
             <Text style={styles.panelHint}>Chỉ cần chọn tỉnh, khu vực là tùy chọn</Text>
           </View>
 

@@ -40,8 +40,8 @@ export default function LoginScreen({ navigation }) {
         <ImageBackground source={{ uri: HERO_IMAGE }} style={[styles.hero, { paddingTop: insets.top + 28 }]} imageStyle={{ resizeMode: 'cover' }}>
           <View style={styles.heroOverlay} />
           <Logo />
-          <Text style={styles.title}>Đi cùng nhau,{'\n'}đi xa hơn.</Text>
-          <Text style={styles.subtitle}>Đặt chuyến nhanh, giá rõ ràng và tài xế đã xác minh.</Text>
+          <Text style={styles.title}>Đặt xe liên tỉnh{'\n'}dễ dàng hơn.</Text>
+          <Text style={styles.subtitle}>Chọn tuyến đường, xem giá và đặt chỗ ngay trên ứng dụng.</Text>
           <LinearGradient
             pointerEvents="none"
             colors={['rgba(247,250,249,0)', colors.bg]}
@@ -51,7 +51,6 @@ export default function LoginScreen({ navigation }) {
 
         <View style={styles.card}>
           <View style={styles.heading}>
-            <Text style={styles.kicker}>KHÁCH HÀNG</Text>
             <Text style={styles.cardTitle}>Chào mừng trở lại</Text>
             <Text style={styles.cardSubtitle}>Đăng nhập để tiếp tục hành trình của bạn.</Text>
           </View>
