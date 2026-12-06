@@ -59,7 +59,7 @@ public class TripService {
     @Transactional
     public TripResponse createTrip(String userId, CreateTripRequest req) {
         Driver driver = driverService.requireApprovedDriver(userId);
-        walletService.requireWithinDebtLimit(userId);
+        walletService.requireWithinDebtLimit(driver);
         Vehicle vehicle = vehicleService.requireVerifiedVehicle(driver.getId());
 
         Province start = locationService.getProvinceEntity(req.getStartProvinceId());

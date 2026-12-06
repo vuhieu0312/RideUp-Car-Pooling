@@ -3,15 +3,13 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacit
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button, HelperText, IconButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createTrip, getActiveVehicle, listProvinces, listWards } from '../api/api';
+import { createTrip, listProvinces, listWards } from '../api/api';
 import { colors, FONT, typography } from '../theme';
 import WardMultiPicker from '../components/WardMultiPicker';
 import FullScreenPicker from '../components/FullScreenPicker';
 import DateField from '../components/DateField';
 import TimeField from '../components/TimeField';
 import { Text, TextInput } from '../components/Typography';
-import { vehicleTypeLabel } from '../utils/driverForm';
-import { useRealtimeRefresh } from '../realtime/useRealtime';
 
 const shortProvinceName = (name) => (name || '').replace(/^(Thành phố|Tỉnh)\s+/i, '').trim();
 
@@ -20,8 +18,6 @@ export default function TripCreateScreen({ navigation }) {
   const [provinces, setProvinces] = useState([]);
   const [pickupWards, setPickupWards] = useState([]);
   const [dropoffWards, setDropoffWards] = useState([]);
-  const [activeVehicle, setActiveVehicle] = useState(null);
-  const [vehiclesLoaded, setVehiclesLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [openPicker, setOpenPicker] = useState(null);
@@ -41,16 +37,7 @@ export default function TripCreateScreen({ navigation }) {
           .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
       ))
       .catch(() => {});
-    loadVehicles();
   }, []);
-
-  function loadVehicles() {
-    getActiveVehicle()
-      .then((vehicle) => setActiveVehicle(vehicle || null))
-      .catch(() => {})
-      .finally(() => setVehiclesLoaded(true));
-  }
-  useRealtimeRefresh(loadVehicles, ['VEHICLE_UPDATED']);
 
   useEffect(() => {
     if (form.startProvinceId) {
@@ -87,11 +74,7 @@ export default function TripCreateScreen({ navigation }) {
     if (form.startProvinceId === form.endProvinceId) { setError('Tỉnh đón và tỉnh trả phải khác'); return; }
     if (form.pickupWardIds.length === 0 || form.dropoffWardIds.length === 0) { setError('Chọn ít nhất 1 điểm đón và 1 điểm trả'); return; }
     if (!form.departureDate || !form.departureTime) { setError('Chọn ngày giờ khởi hành'); return; }
-    if (!activeVehicle) { setError('Bạn chưa có xe đang dùng đã được duyệt'); return; }
     if (!form.seatTotal || Number(form.seatTotal) < 1) { setError('Nhập số ghế (tối thiểu 1)'); return; }
-    if (Number(form.seatTotal) > activeVehicle.seatCapacity) {
-      setError(`Số ghế không được vượt quá sức chứa của xe (${activeVehicle.seatCapacity} chỗ)`); return;
-    }
 
     setLoading(true);
     try {
@@ -222,28 +205,6 @@ export default function TripCreateScreen({ navigation }) {
           />
         </Section>
 
-        {/* Section 6 — Thông tin xe */}
-        <Section title="5. Thông tin xe">
-          {!vehiclesLoaded ? (
-            <HelperText type="info" visible>Đang tải thông tin xe...</HelperText>
-          ) : activeVehicle ? (
-            <View>
-              <Text style={styles.vehiclePlate}>{activeVehicle.plateNumber}</Text>
-              <Text style={styles.vehicleMeta}>
-                {[activeVehicle.vehicleBrand, activeVehicle.vehicleModel].filter(Boolean).join(' ') || vehicleTypeLabel(activeVehicle.vehicleType)}
-                {' · '}{activeVehicle.seatCapacity} chỗ
-              </Text>
-            </View>
-          ) : (
-            <View>
-              <HelperText type="error" visible>Bạn chưa có xe đang dùng đã được admin duyệt nên chưa tạo được chuyến.</HelperText>
-              <Button mode="outlined" icon="car-outline" onPress={() => navigation.navigate('VehicleList')} style={{ alignSelf: 'flex-start' }}>
-                Phương tiện của tôi
-              </Button>
-            </View>
-          )}
-        </Section>
-
         {!!error && <HelperText type="error" visible style={styles.error}>{error}</HelperText>}
 
         <Button mode="contained" onPress={submit} loading={loading} disabled={loading}
@@ -292,8 +253,6 @@ function PickerField({ label, value, options, isOpen, onOpen, onClose, onSelect,
 }
 
 const styles = StyleSheet.create({
-  vehiclePlate: { fontFamily: FONT[700], fontSize: 15, fontWeight: '700', color: colors.text },
-  vehicleMeta: { fontSize: 12, color: colors.textSubtle, marginTop: 2 },
   container: { flex: 1, backgroundColor: colors.bg },
 
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 2, backgroundColor: colors.bg },
