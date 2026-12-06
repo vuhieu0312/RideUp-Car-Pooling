@@ -88,12 +88,14 @@ public class WalletService {
 
     @Transactional(readOnly = true)
     public void requireWithinDebtLimit(String driverUserId) {
+        driverRepository.findById(driverUserId).ifPresent(d -> requireWithinDebtLimit(d));
+    }
+
+    public void requireWithinDebtLimit(Driver driver) {
         BigDecimal limit = BigDecimal.valueOf(walletSettings.getDebtLimit());
-        driverRepository.findById(driverUserId)
-            .filter(p -> debtOf(balanceOf(p)).compareTo(limit) > 0)
-            .ifPresent(p -> {
-                throw new AppException(ErrorCode.WALLET_IN_DEBT);
-            });
+        if (debtOf(balanceOf(driver)).compareTo(limit) > 0) {
+            throw new AppException(ErrorCode.WALLET_IN_DEBT);
+        }
     }
 
     @Transactional

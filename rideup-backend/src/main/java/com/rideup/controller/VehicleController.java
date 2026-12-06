@@ -89,11 +89,6 @@ public class VehicleController {
         return ApiResponse.success(vehicleService.listMyVehicles(currentUserId(auth)));
     }
 
-    @GetMapping("/active")
-    public ApiResponse<VehicleResponse> getActive(Authentication auth) {
-        return ApiResponse.success(vehicleService.getActiveVehicle(currentUserId(auth)));
-    }
-
     private String currentUserId(Authentication auth) {
         return ((UserDetails) auth.getPrincipal()).getUsername();
     }
