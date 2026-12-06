@@ -164,10 +164,8 @@ export const getDriverStatus = () =>
 export const listProvinces = () =>
   api.get('/locations/provinces').then((r) => r.data.data);
 
-export const listWards = (provinceId, keyword) =>
-  api.get('/locations/wards', {
-    params: { ...(provinceId ? { provinceId } : {}), ...(keyword ? { keyword } : {}) },
-  }).then((r) => r.data.data);
+export const listWards = (provinceId) =>
+  api.get('/locations/wards', { params: { provinceId } }).then((r) => r.data.data);
 
 export const createTrip = (form) =>
   api.post('/trips', form).then((r) => r.data);
