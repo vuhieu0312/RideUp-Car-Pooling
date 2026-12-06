@@ -136,6 +136,14 @@ public class VehicleService {
     }
 
     @Transactional(readOnly = true)
+    public VehicleResponse getActiveVehicle(String userId) {
+        Driver driver = driverService.requireApprovedDriver(userId);
+        return vehicleRepository.findFirstByDriverIdAndIsVerifiedTrueAndIsActiveTrue(driver.getId())
+            .map(VehicleService::toResponse)
+            .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
     public List<VehicleResponse> listPendingVehicles() {
         return vehicleRepository.findByIsVerifiedFalseAndRejectedAtIsNull().stream()
             .filter(v -> v.getDriver().getDriverStatus() == DriverStatus.APPROVED)

@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacit
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button, HelperText, IconButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createTrip, listMyVehicles, listProvinces, listWards } from '../api/api';
+import { createTrip, getActiveVehicle, listProvinces, listWards } from '../api/api';
 import { colors, FONT, typography } from '../theme';
 import WardMultiPicker from '../components/WardMultiPicker';
 import FullScreenPicker from '../components/FullScreenPicker';
@@ -45,8 +45,8 @@ export default function TripCreateScreen({ navigation }) {
   }, []);
 
   function loadVehicles() {
-    listMyVehicles()
-      .then((list) => setActiveVehicle(list.find((v) => v.status === 'ACTIVE') || null))
+    getActiveVehicle()
+      .then((vehicle) => setActiveVehicle(vehicle || null))
       .catch(() => {})
       .finally(() => setVehiclesLoaded(true));
   }

@@ -30,15 +30,6 @@ public class CreateTripRequest {
     @Valid
     List<TripStopRequest> stops;
 
-    @Deprecated
-    String startWardId;
-
-    @Deprecated
-    String endWardId;
-
-    Double pickupLat;
-    Double pickupLng;
-
     @NotNull
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     @Future
