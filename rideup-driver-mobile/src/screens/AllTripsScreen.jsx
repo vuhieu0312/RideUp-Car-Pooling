@@ -327,18 +327,22 @@ export default function AllTripsScreen({ navigation }) {
               <View style={styles.separator} />
 
               <View style={styles.metrics}>
-                <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Ghế đã đặt</Text>
-                  <Text style={styles.metricValue}>{booked}/{t.seatTotal}</Text>
-                </View>
+                {t.status !== 'CANCELED' && (
+                  <View style={styles.metric}>
+                    <Text style={styles.metricLabel}>Ghế đã đặt</Text>
+                    <Text style={styles.metricValue}>{booked}/{t.seatTotal}</Text>
+                  </View>
+                )}
                 <View style={styles.metric}>
                   <Text style={styles.metricLabel}>Giá vé</Text>
                   <Text style={styles.metricValue}>{fmtMoney(t.priceVnd)}/ghế</Text>
                 </View>
-                <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Doanh thu</Text>
-                  <Text style={[styles.metricValue, { color: colors.success }]}>{fmtMoney(revenue)}</Text>
-                </View>
+                {t.status !== 'CANCELED' && (
+                  <View style={styles.metric}>
+                    <Text style={styles.metricLabel}>Doanh thu</Text>
+                    <Text style={[styles.metricValue, { color: colors.success }]}>{fmtMoney(revenue)}</Text>
+                  </View>
+                )}
               </View>
 
               <View style={styles.actions}>

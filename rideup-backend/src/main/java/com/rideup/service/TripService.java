@@ -398,7 +398,6 @@ public class TripService {
             tripId, activeBookings.size(), cancelReason);
 
         for (Booking b : activeBookings) {
-            BookingStatus prev = b.getStatus();
             b.setStatus(BookingStatus.CANCELLED_BY_DRIVER);
             b.setCancelledAt(LocalDateTime.now(VN_ZONE));
             b.setCancelReason(cancelReason);
@@ -410,11 +409,6 @@ public class TripService {
             } catch (Exception ex) {
                 log.warn("cancelPayment failed for booking {} during trip cancel: {}",
                     b.getId(), ex.getMessage());
-            }
-
-            // chỉ trả ghế nếu booking đã CONFIRMED
-            if (prev == BookingStatus.CONFIRMED) {
-                releaseSeat(tripId, b.getSeatCount() == null ? 1 : b.getSeatCount());
             }
         }
 
