@@ -168,7 +168,7 @@ public class BookingService {
         } catch (DataIntegrityViolationException ex) {
             log.warn("DataIntegrityViolation on booking save trip={} user={}: {}",
                 trip.getId(), userId, ex.getMostSpecificCause().getMessage());
-            throw AppException.conflict("Không thể tạo yêu cầu đặt chỗ (ràng buộc dữ liệu)");
+            throw AppException.conflict("Không thể tạo yêu cầu đặt chỗ");
         }
 
         Payment payment = Payment.builder()
