@@ -60,7 +60,7 @@ public class TripService {
     public TripResponse createTrip(String userId, CreateTripRequest req) {
         Driver driver = driverService.requireApprovedDriver(userId);
         walletService.requireWithinDebtLimit(driver);
-        Vehicle vehicle = vehicleService.requireVerifiedVehicle(driver.getId());
+        Vehicle vehicle = vehicleService.requireVerifiedVehicle(driver);
 
         Province start = locationService.getProvinceEntity(req.getStartProvinceId());
         Province end = locationService.getProvinceEntity(req.getEndProvinceId());

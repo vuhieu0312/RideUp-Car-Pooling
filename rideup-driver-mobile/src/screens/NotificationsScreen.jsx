@@ -69,7 +69,11 @@ function goToTarget(navigation, item) {
       break;
     case 'BOOKING_REQUEST':
     case 'BOOKING_CANCELED':
-      navigation.navigate('AllTripsTab', { screen: 'Bookings' });
+      if (item.tripId) {
+        navigation.navigate('AllTripsTab', { screen: 'Bookings', params: { tripId: item.tripId }, initial: false });
+      } else {
+        navigation.navigate('AllTripsTab', { screen: 'AllTrips' });
+      }
       break;
     case 'VEHICLE_APPROVED':
     case 'VEHICLE_REJECTED':

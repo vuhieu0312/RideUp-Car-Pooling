@@ -2,7 +2,6 @@ package com.rideup.controller;
 
 import com.rideup.exception.ApiResponse;
 import com.rideup.dto.response.BookingResponse;
-import com.rideup.enums.BookingStatus;
 import com.rideup.service.BookingService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -29,16 +28,19 @@ public class BookingDriverController {
     BookingService bookingService;
 
     @GetMapping
-    public ApiResponse<List<BookingResponse>> listAll(Authentication auth) {
+    public ApiResponse<List<BookingResponse>> listByTrip(
+        @RequestParam("tripId") String tripId,
+        Authentication auth
+    ) {
         return ApiResponse.success(
-            bookingService.listMyTripBookings(currentUserId(auth), null)
+            bookingService.listDriverTripBookings(currentUserId(auth), tripId)
         );
     }
 
-    @GetMapping("/pending")
-    public ApiResponse<List<BookingResponse>> listPending(Authentication auth) {
+    @GetMapping("/pending-count")
+    public ApiResponse<Long> countPending(Authentication auth) {
         return ApiResponse.success(
-            bookingService.listMyTripBookings(currentUserId(auth), BookingStatus.WAITING_DRIVER_APPROVAL)
+            bookingService.countDriverPendingBookings(currentUserId(auth))
         );
     }
 
