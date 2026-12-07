@@ -44,7 +44,7 @@ public class BookingCustomerController {
 
     @GetMapping("/mine")
     public ApiResponse<List<BookingResponse>> listMine(Authentication auth) {
-        return ApiResponse.success(bookingService.listMyBookings(currentUserId(auth)));
+        return ApiResponse.success(bookingService.listCustomerBookings(currentUserId(auth)));
     }
 
     @DeleteMapping("/{id}")

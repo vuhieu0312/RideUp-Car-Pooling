@@ -7,7 +7,7 @@ import AuthAvatarImage from '../components/AuthAvatarImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
-import { getDriverProfile, getEarningsStats, getWalletSummary, listMyTrips, listPendingBookings, listProvinces, resolveMediaUrl } from '../api/api';
+import { getDriverProfile, getEarningsStats, getWalletSummary, listMyTrips, countPendingBookings, listProvinces, resolveMediaUrl } from '../api/api';
 import { colors, FONT, HERO_IMAGE, shadow, typography } from '../theme';
 import { Text } from '../components/Typography';
 import Logo from '../components/Logo';
@@ -31,7 +31,7 @@ export default function HomeScreen({ navigation }) {
         listProvinces().catch(() => []),
         getDriverProfile().catch(() => null),
         getEarningsStats().catch(() => null),
-        listPendingBookings().catch(() => null),
+        countPendingBookings().catch(() => null),
         getWalletSummary().catch(() => null),
       ])
         .then(([t, p, profile, earnings, pending, walletSummary]) => {
@@ -39,7 +39,7 @@ export default function HomeScreen({ navigation }) {
           setProvinces(p);
           setRating(Number(profile?.driverRating) > 0 ? Number(profile.driverRating).toFixed(1) : null);
           setTodayNet(earnings ? Number(earnings.todayNet || 0) : null);
-          setPendingCount(pending ? pending.length : null);
+          setPendingCount(pending ?? null);
           setWallet(walletSummary);
         })
         .finally(() => setLoading(false));

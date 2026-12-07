@@ -182,8 +182,8 @@ export const completeTrip = (tripId) =>
 export const cancelTrip = (tripId, reason) =>
   api.post(`/trips/${tripId}/cancel`, null, { params: { reason } }).then((r) => r.data);
 
-export const listDriverBookings = () =>
-  api.get('/driver/bookings').then((r) => r.data.data);
+export const listDriverBookings = (tripId) =>
+  api.get('/driver/bookings', { params: { tripId } }).then((r) => r.data.data);
 
 export const createReport = async ({ evidence, ...fields }) => {
   const fd = new FormData();
@@ -278,8 +278,8 @@ export const startWalletDepositIntent = (amount) =>
 export const confirmWalletDeposit = (reference) =>
   api.post('/driver/wallet/deposit/confirm', null, { params: { reference } }).then((r) => r.data.data);
 
-export const listPendingBookings = () =>
-  api.get('/driver/bookings/pending').then((r) => r.data.data);
+export const countPendingBookings = () =>
+  api.get('/driver/bookings/pending-count').then((r) => r.data.data);
 
 export const getEarningsStats = () =>
   api.get('/driver/payout/stats').then((r) => r.data.data);

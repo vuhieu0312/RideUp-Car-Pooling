@@ -86,7 +86,7 @@ public class WalletService {
 
     public void requireWithinDebtLimit(Driver driver) {
         BigDecimal limit = BigDecimal.valueOf(walletSettings.getDebtLimit());
-        if (debtOf(balanceOf(driver)).compareTo(limit) > 0) {
+        if (debtOf(balanceOf(driver)).compareTo(limit) > 0) { //nợ lớn hơn hạn mức
             throw new AppException(ErrorCode.WALLET_IN_DEBT);
         }
     }

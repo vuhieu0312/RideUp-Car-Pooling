@@ -141,7 +141,7 @@ public class BookingService {
         Ward dropoffWard = resolveWard(req.getDropoffWardId(), trip.getEndProvince() != null ? trip.getEndProvince().getId() : null, "trả");
 
         // CASH vào thẳng chờ tài xế duyệt, STRIPE chờ giữ tiền xong mới sang WAITING_DRIVER_APPROVAL
-        boolean isCash = req.getPaymentMethod() == com.rideup.enums.PaymentMethod.CASH;
+        boolean isCash = req.getPaymentMethod() == PaymentMethod.CASH;
 
         Booking booking = Booking.builder()
             .bookingCode("BK-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
@@ -183,7 +183,7 @@ public class BookingService {
         booking.setPayment(payment);
 
         // STRIPE: tạo PaymentIntent manual capture
-        if (req.getPaymentMethod() == com.rideup.enums.PaymentMethod.STRIPE) {
+        if (req.getPaymentMethod() == PaymentMethod.STRIPE) {
             paymentService.createPaymentIntent(payment, booking);
         }
 
@@ -195,19 +195,23 @@ public class BookingService {
         return toResponse(booking);
     }
 
+    //khách
     @Transactional(readOnly = true)
-    public List<BookingResponse> listMyBookings(String userId) {
+    public List<BookingResponse> listCustomerBookings(String userId) {
         return bookingRepository.findByCustomerIdOrderByCreatedAtDesc(userId)
             .stream().map(this::toResponse).toList();
     }
 
+    //tài
     @Transactional(readOnly = true)
-    public List<BookingResponse> listMyTripBookings(String userId, BookingStatus status) {
-        List<Booking> bookings = (status == null)
-            ? bookingRepository.findAllByDriverId(userId)
-            : bookingRepository.findByDriverIdAndStatusIn(
-                userId, List.of(status));
-        return bookings.stream().map(this::toResponse).toList();
+    public List<BookingResponse> listDriverTripBookings(String driverUserId, String tripId) {
+        return bookingRepository.findByTripIdAndDriverId(tripId, driverUserId)
+            .stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long countDriverPendingBookings(String driverUserId) {
+        return bookingRepository.countByTripDriverIdAndStatus(driverUserId, BookingStatus.WAITING_DRIVER_APPROVAL);
     }
 
     @Transactional

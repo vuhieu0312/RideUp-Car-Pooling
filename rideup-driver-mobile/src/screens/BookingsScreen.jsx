@@ -53,7 +53,7 @@ const CHAT_CLOSED_STATUSES = ['COMPLETED', 'CANCELLED_BY_USER', 'CANCELLED_BY_DR
 
 export default function BookingsScreen({ navigation, route }) {
   const dialog = useDialog();
-  const tripId = route?.params?.tripId || null;
+  const tripId = route.params.tripId;
   const insets = useSafeAreaInsets();
   const [bookings, setBookings] = useState([]);
   const [conversationByBooking, setConversationByBooking] = useState({});
@@ -76,7 +76,7 @@ export default function BookingsScreen({ navigation, route }) {
     try {
       setReportsLoaded(false);
       const [all, conversations, unreadChats, submitted, received] = await Promise.all([
-        listDriverBookings(),
+        listDriverBookings(tripId),
         listMyConversations().catch(() => []),
         loadUnreadChatBookingIds(),
         listSubmittedComplaints().catch(() => []),
@@ -113,21 +113,14 @@ export default function BookingsScreen({ navigation, route }) {
     return () => clearTimeout(timer);
   }, [actionMsg]);
 
-  const scoped = useMemo(
-    () => (tripId ? bookings.filter((b) => b.tripId === tripId) : bookings),
-    [bookings, tripId],
-  );
+  //filter booking theo trạng thái
   const counts = useMemo(() => Object.fromEntries(
-    FILTERS.map((f) => [f.key, scoped.filter((b) => f.statuses.includes(b.status)).length]),
-  ), [scoped]);
+    FILTERS.map((f) => [f.key, bookings.filter((b) => f.statuses.includes(b.status)).length]),
+  ), [bookings]);
   const activeFilter = FILTERS.find((f) => f.key === filter) || FILTERS[0];
-  const visible = scoped.filter((b) => activeFilter.statuses.includes(b.status));
-  const scopedSubmittedComplaints = tripId
-    ? submittedComplaints.filter((complaint) => complaint.tripId === tripId)
-    : submittedComplaints;
-  const scopedReceivedComplaints = tripId
-    ? receivedComplaints.filter((complaint) => complaint.tripId === tripId)
-    : receivedComplaints;
+  const visible = bookings.filter((b) => activeFilter.statuses.includes(b.status));
+  const scopedSubmittedComplaints = submittedComplaints.filter((complaint) => complaint.tripId === tripId);
+  const scopedReceivedComplaints = receivedComplaints.filter((complaint) => complaint.tripId === tripId);
   const visibleComplaints = complaintView === 'SUBMITTED'
     ? scopedSubmittedComplaints
     : scopedReceivedComplaints;
@@ -222,7 +215,7 @@ export default function BookingsScreen({ navigation, route }) {
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.kicker}>RIDEUP</Text>
-          <Text style={styles.title}>{tripId ? 'Yêu cầu đặt chỗ của chuyến này' : 'Yêu cầu đặt chỗ của tôi'}</Text>
+          <Text style={styles.title}>Danh sách yêu cầu đặt chỗ</Text>
         </View>
         <TouchableOpacity onPress={() => { setRefreshing(true); load(); }} style={styles.refreshBtn}>
           <MaterialCommunityIcons name="refresh" size={18} color={colors.primaryAccent} />
@@ -324,7 +317,7 @@ export default function BookingsScreen({ navigation, route }) {
         ListEmptyComponent={
           !loading ? (
             <View style={styles.emptyBox}>
-              <Text style={styles.muted}>{scoped.length === 0 && tripId ? 'Chuyến này chưa có khách đặt.' : activeFilter.empty}</Text>
+              <Text style={styles.muted}>{bookings.length === 0 ? 'Chuyến này chưa có khách đặt.' : activeFilter.empty}</Text>
             </View>
           ) : <Text style={styles.muted}>Đang tải...</Text>
         }

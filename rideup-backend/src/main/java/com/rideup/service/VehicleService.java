@@ -209,8 +209,8 @@ public class VehicleService {
         vehicleRepository.save(vehicle);
     }
 
-    public Vehicle requireVerifiedVehicle(String driverId) {
-        return vehicleRepository.findFirstByDriverIdAndIsVerifiedTrueAndIsActiveTrue(driverId)
+    public Vehicle requireVerifiedVehicle(Driver driver) {
+        return vehicleRepository.findFirstByDriverIdAndIsVerifiedTrueAndIsActiveTrue(driver.getId())
             .orElseThrow(() -> AppException.forbidden(
                 "Bạn chưa có xe đang dùng đã được admin duyệt. Hãy đăng ký xe hoặc chờ admin duyệt xe mới."));
     }

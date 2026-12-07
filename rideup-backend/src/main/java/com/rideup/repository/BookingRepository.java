@@ -47,14 +47,19 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
     List<Booking> findByStatusAndExpiresAtBefore(BookingStatus status, LocalDateTime time);
 
+    long countByTripDriverIdAndStatus(String driverId, BookingStatus status);
+
     boolean existsByCustomerIdAndTripIdAndStatusIn(String customerId, String tripId, List<BookingStatus> statuses);
 
     @EntityGraph(attributePaths = {"customer", "payment", "trip", "trip.startProvince", "trip.endProvince",
         "trip.driver", "trip.vehicle", "pickupWard", "dropoffWard"})
     @org.springframework.data.jpa.repository.Query(
-        "SELECT b FROM Booking b WHERE b.trip.driver.id = :driverId ORDER BY b.createdAt DESC"
+        "SELECT b FROM Booking b WHERE b.trip.id = :tripId AND b.trip.driver.id = :driverId ORDER BY b.createdAt DESC"
     )
-    List<Booking> findAllByDriverId(@org.springframework.data.repository.query.Param("driverId") String driverId);
+    List<Booking> findByTripIdAndDriverId(
+        @org.springframework.data.repository.query.Param("tripId") String tripId,
+        @org.springframework.data.repository.query.Param("driverId") String driverId
+    );
 
     @EntityGraph(attributePaths = {"customer", "payment", "trip", "trip.startProvince", "trip.endProvince",
         "trip.driver", "trip.vehicle", "pickupWard", "dropoffWard"})
