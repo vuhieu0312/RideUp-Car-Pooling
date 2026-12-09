@@ -40,10 +40,9 @@ const FILTERS = [
   { key: 'PENDING', label: 'Chờ duyệt', statuses: ['WAITING_DRIVER_APPROVAL'], empty: 'Không có khách nào đang chờ bạn duyệt.' },
   { key: 'CONFIRMED', label: 'Đã nhận', statuses: ['CONFIRMED'], empty: 'Chưa có khách nào được duyệt.' },
   { key: 'COMPLETED', label: 'Hoàn thành', statuses: ['COMPLETED'], empty: 'Chưa có chuyến đi nào hoàn thành.' },
-  { key: 'UNPAID', label: 'Chờ thanh toán', statuses: ['PENDING_PAYMENT'], empty: 'Không có khách nào đang thanh toán dở.' },
   {
     key: 'CANCELLED',
-    label: 'Huỷ / từ chối',
+    label: 'Huỷ / Từ chối',
     statuses: ['REJECTED_BY_DRIVER', 'CANCELLED_BY_USER', 'CANCELLED_BY_DRIVER', 'CANCELLED_PAYMENT_FAILED', 'EXPIRED'],
     empty: 'Không có yêu cầu đặt chỗ bị huỷ hoặc từ chối.',
   },
