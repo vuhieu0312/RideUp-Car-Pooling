@@ -110,7 +110,6 @@ export default function AccountScreen({ navigation }) {
           <InfoRow icon="phone-outline" label="Số điện thoại" value={profile?.phoneNumber || profile?.phone || '—'} />
           <InfoRow icon="cake-variant-outline" label="Ngày sinh" value={formatDate(profile?.dateOfBirth)} />
           <InfoRow icon="account-outline" label="Giới tính" value={GENDER_LABEL[profile?.gender] || '—'} />
-          <InfoRow icon="shield-account-outline" label="Vai trò" value={(profile?.roles || []).join(', ')} />
         </View>
 
         {/* Actions */}

@@ -35,4 +35,5 @@ public class TripResponse {
     List<TripStopResponse> stops;
 
     String driverName;
+    BigDecimal driverRating;
 }

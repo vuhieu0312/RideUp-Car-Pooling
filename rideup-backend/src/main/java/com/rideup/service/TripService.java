@@ -373,7 +373,7 @@ public class TripService {
         if (!cancellable || !trip.getDepartureTime().isBefore(deadline)) {
             return false;
         }
-        cancelTripAndBookings(trip, "Hệ thống tự huỷ: tài xế không bắt đầu chuyến sau "
+        cancelTripAndBookings(trip, "Hệ thống tự huỷ do tài xế không bắt đầu chuyến sau "
                 + graceMinutes + " phút kể từ giờ khởi hành");
         realtimeService.notifyUser(trip.getDriver(), NotificationType.TRIP_CANCELED,
                 "Chuyến đi đã bị tự động huỷ",
@@ -421,6 +421,7 @@ public class TripService {
                 .id(t.getId())
                 .driverId(t.getDriver().getId())
                 .driverName(t.getDriver().getFullName())
+                .driverRating(t.getDriver().getDriverRating())
                 .vehicleId(t.getVehicle().getId())
                 .startProvinceId(t.getStartProvince().getId())
                 .endProvinceId(t.getEndProvince().getId())

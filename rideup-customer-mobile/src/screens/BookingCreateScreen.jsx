@@ -173,9 +173,13 @@ export default function BookingCreateScreen({ route, navigation }) {
           <IconText name="bus" size={16} textStyle={styles.tripLine}>
             <Text style={{ fontWeight: '700' }}>{startLabel}</Text> → <Text style={{ fontWeight: '700' }}>{endLabel}</Text>
           </IconText>
-          <Text style={styles.muted}>Khởi hành: {fmtTime(trip.departureTime)} · Tài xế: {trip.driverName}</Text>
-          {trip.driverRating > 0 && (
-            <IconText name="star" size={12} color="#f59e0b" gap={4} textStyle={styles.muted}>{trip.driverRating} / 5</IconText>
+          <Text style={styles.muted}>Khởi hành: {fmtTime(trip.departureTime)}</Text>
+          <Text style={styles.muted}>Tài xế: {trip.driverName}</Text>
+          {Number(trip.driverRating) > 0 && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={styles.muted}>Đánh giá: {Number(trip.driverRating).toFixed(1)}/5</Text>
+              <MaterialCommunityIcons name="star" size={12} color="#f59e0b" />
+            </View>
           )}
           <Text style={styles.muted}>Còn {trip.seatAvailable}/{trip.seatTotal} ghế · Giá: {fmtMoney(trip.priceVnd)}/ghế</Text>
         </View>

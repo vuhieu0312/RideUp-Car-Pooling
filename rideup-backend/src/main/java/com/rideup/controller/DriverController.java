@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,6 +50,7 @@ public class DriverController {
         return ApiResponse.success("Đăng ký tài xế thành công, đang chờ admin duyệt", auth);
     }
 
+    @PreAuthorize("hasRole('DRIVER')")
     @PutMapping(
         value = "/profile",
         consumes = MediaType.MULTIPART_FORM_DATA_VALUE
@@ -70,12 +72,14 @@ public class DriverController {
         );
     }
 
+    @PreAuthorize("hasRole('DRIVER')")
     @GetMapping("/me")
     public ApiResponse<DriverResponse> getMyProfile(Authentication auth) {
         String userId = currentUserId(auth);
         return ApiResponse.success(driverService.getMyProfile(userId));
     }
 
+    @PreAuthorize("hasRole('DRIVER')")
     @GetMapping("/status")
     public ApiResponse<DriverStatusResponse> getMyStatus(Authentication auth) {
         String userId = currentUserId(auth);

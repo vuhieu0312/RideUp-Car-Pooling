@@ -206,7 +206,9 @@ public class BookingService {
     @Transactional(readOnly = true)
     public List<BookingResponse> listDriverTripBookings(String driverUserId, String tripId) {
         return bookingRepository.findByTripIdAndDriverId(tripId, driverUserId)
-            .stream().map(this::toResponse).toList();
+            .stream()
+            .filter(b -> b.getStatus() != BookingStatus.PENDING_PAYMENT)
+            .map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
