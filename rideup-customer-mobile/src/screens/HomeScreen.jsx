@@ -320,7 +320,15 @@ function TripCard({ trip, provinceName, fmtTime, fmtMoney, onBook }) {
         </View>
       </View>
       <View style={styles.tripMeta}>
-        <View style={styles.driverMeta}><MaterialCommunityIcons name="account-outline" size={14} color={colors.textSubtle} /><Text>Tài xế {trip.driverName || 'RideUp'}</Text></View>
+        <View>
+          <Text>Tài xế: {trip.driverName || 'RideUp'}</Text>
+          {Number(trip.driverRating) > 0 && (
+            <View style={styles.driverMeta}>
+              <Text>Đánh giá: {Number(trip.driverRating).toFixed(1)}/5</Text>
+              <MaterialCommunityIcons name="star" size={14} color="#f59e0b" />
+            </View>
+          )}
+        </View>
         <Text>Còn {trip.seatAvailable}/{trip.seatTotal} ghế</Text>
       </View>
       <TouchableOpacity style={styles.bookButton} onPress={onBook}>

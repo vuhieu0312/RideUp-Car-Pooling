@@ -225,7 +225,7 @@ export default function MyBookingsScreen({ navigation }) {
   async function doPay(b) {
     const result = await payWithStripe({ bookingId: b.id, paymentId: b.paymentId });
     if (result.success) {
-      setActionMsg('Đặt cọc thành công. Tiền đang được giữ an toàn.');
+      setActionMsg('Đặt cọc thành công.');
     }
     load();
   }
@@ -257,7 +257,7 @@ export default function MyBookingsScreen({ navigation }) {
         reportedUserId: reportBooking.driverId,
         ...form,
       });
-      setActionMsg('Đã gửi khiếu nại, chờ Admin xác minh');
+      setActionMsg('Đã gửi khiếu nại.');
       setReportBooking(null);
       load(true);
       return true;
@@ -445,7 +445,7 @@ export default function MyBookingsScreen({ navigation }) {
 
               {b.status === 'COMPLETED' && !!b.driverReviewRating && (
                 <View style={styles.reviewedRow} accessibilityLabel={`Đã đánh giá ${b.driverReviewRating} trên 5 sao`}>
-                  <Text style={styles.reviewedText}>Bạn đã đánh giá</Text>
+                  <Text style={styles.reviewedText}>Đã đánh giá:</Text>
                   <RatingStars rating={b.driverReviewRating} />
                 </View>
               )}

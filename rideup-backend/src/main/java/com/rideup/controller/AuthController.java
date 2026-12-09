@@ -24,6 +24,7 @@ public class AuthController {
 
     AuthenticationService authenticationService;
 
+    //đăng kí cho customer
     @PostMapping("/register")
     public ApiResponse<AuthResponse> registerAccount(@Valid @RequestBody RegisterRequest request) {
         return ApiResponse.success("Registered", authenticationService.register(request));
