@@ -1,14 +1,14 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Avatar, Button, IconButton, Snackbar } from 'react-native-paper';
+import { Avatar, Snackbar } from 'react-native-paper';
 import AuthAvatarImage from '../components/AuthAvatarImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { getMyProfile, resolveMediaUrl, uploadAvatar } from '../api/api';
-import { colors } from '../theme';
+import { colors, FONT, shadow } from '../theme';
 import { Text } from '../components/Typography';
 import { useDialog } from '../components/AppDialog';
 
@@ -73,79 +73,56 @@ export default function AccountScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-        {/* Header */}
-        <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
-          <IconButton icon="arrow-left" iconColor={colors.text} onPress={() => navigation.goBack()} />
-          <View>
-            <Text style={styles.kicker}>HỒ SƠ</Text>
-            <Text style={styles.title}>Tài khoản</Text>
-          </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+        <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Tài khoản</Text>
         </View>
 
-        {/* Avatar card */}
-        <View style={styles.avatarCard}>
-          <View>
+        <View style={styles.profileCard}>
+          <View style={styles.avatarRing}>
             {avatarUrl ? (
-              <AuthAvatarImage size={96} uri={avatarUrl} />
+              <AuthAvatarImage size={92} uri={avatarUrl} />
             ) : (
               <Avatar.Text
-                size={96}
+                size={92}
                 label={initials}
                 style={{ backgroundColor: colors.primaryAccent }}
-                labelStyle={{ fontWeight: '700' }}
+                labelStyle={{ fontFamily: FONT[700] }}
               />
             )}
             <TouchableOpacity style={styles.cameraBtn} onPress={pickAndUpload} disabled={uploading}>
-              <MaterialCommunityIcons name="camera" size={14} color="#fff" />
+              {uploading
+                ? <ActivityIndicator size="small" color="#fff" />
+                : <MaterialCommunityIcons name="camera" size={15} color="#fff" />}
             </TouchableOpacity>
           </View>
           <Text style={styles.name}>{profile?.fullName || 'Người dùng'}</Text>
-          <Text style={styles.muted}>{profile?.email}</Text>
+          {!!profile?.email && (
+            <View style={styles.emailChip}>
+              <Text style={styles.emailText}>{profile.email}</Text>
+            </View>
+          )}
         </View>
 
-        {/* Info card */}
+        <Text style={styles.sectionLabel}>Thông tin cá nhân</Text>
         <View style={styles.card}>
-          <Text style={styles.cardKicker}>THÔNG TIN CÁ NHÂN</Text>
           <InfoRow icon="phone-outline" label="Số điện thoại" value={profile?.phoneNumber || profile?.phone || '—'} />
           <InfoRow icon="cake-variant-outline" label="Ngày sinh" value={formatDate(profile?.dateOfBirth)} />
-          <InfoRow icon="account-outline" label="Giới tính" value={GENDER_LABEL[profile?.gender] || '—'} />
+          <InfoRow icon="account-outline" label="Giới tính" value={GENDER_LABEL[profile?.gender] || '—'} last />
         </View>
 
-        {/* Actions */}
-        <View style={styles.actions}>
-          <Button
-            mode="contained"
-            icon="account-edit-outline"
-            onPress={() => navigation.navigate('EditProfile', { profile })}
-            buttonColor={colors.primary}
-            textColor="#fff"
-            style={styles.btn}
-            contentStyle={styles.btnContent}
-          >
-            Sửa thông tin
-          </Button>
-          <Button
-            mode="outlined"
-            icon="lock-outline"
-            onPress={() => navigation.navigate('ChangePassword')}
-            style={styles.btn}
-            contentStyle={styles.btnContent}
-            textColor={colors.primary}
-          >
-            Đổi mật khẩu
-          </Button>
-          <Button
-            mode="text"
-            icon="logout"
-            onPress={doLogout}
-            textColor={colors.danger}
-            style={styles.btn}
-            contentStyle={styles.btnContent}
-          >
-            Đăng xuất
-          </Button>
+        <View style={[styles.card, { marginTop: 14 }]}>
+          <MenuRow icon="account-edit-outline" label="Sửa thông tin" onPress={() => navigation.navigate('EditProfile', { profile })} />
+          <MenuRow icon="lock-outline" label="Đổi mật khẩu" onPress={() => navigation.navigate('ChangePassword')} last />
         </View>
+
+        <TouchableOpacity style={styles.logoutBtn} activeOpacity={0.8} onPress={doLogout}>
+          <MaterialCommunityIcons name="logout" size={18} color={colors.danger} />
+          <Text style={styles.logoutText}>Đăng xuất</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       <Snackbar visible={!!snack} onDismiss={() => setSnack('')} duration={2500}>
@@ -155,11 +132,11 @@ export default function AccountScreen({ navigation }) {
   );
 }
 
-function InfoRow({ icon, label, value }) {
+function InfoRow({ icon, label, value, last }) {
   return (
-    <View style={styles.row}>
-      <MaterialCommunityIcons name={icon} size={18} color={colors.primaryAccent} />
-      <View style={{ flex: 1, marginLeft: 12 }}>
+    <View style={[styles.row, !last && styles.rowBorder]}>
+      <MaterialCommunityIcons name={icon} size={20} color={colors.primaryAccent} />
+      <View style={{ flex: 1 }}>
         <Text style={styles.rowLabel}>{label}</Text>
         <Text style={styles.rowValue}>{value}</Text>
       </View>
@@ -167,9 +144,22 @@ function InfoRow({ icon, label, value }) {
   );
 }
 
+function MenuRow({ icon, label, onPress, last }) {
+  return (
+    <TouchableOpacity activeOpacity={0.7} onPress={onPress} style={[styles.row, !last && styles.rowBorder]}>
+      <MaterialCommunityIcons name={icon} size={20} color={colors.primaryAccent} />
+      <Text style={styles.menuLabel}>{label}</Text>
+      <MaterialCommunityIcons name="chevron-right" size={22} color="#b5c4bf" />
+    </TouchableOpacity>
+  );
+}
+
 function formatDate(d) {
   if (!d) return '—';
-  if (typeof d === 'string') return d;
+  if (typeof d === 'string') {
+    const m = d.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : d;
+  }
   try {
     return new Date(d).toLocaleDateString('vi-VN');
   } catch {
@@ -179,27 +169,30 @@ function formatDate(d) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 4, paddingHorizontal: 4 },
-  kicker: { fontSize: 9, color: colors.primaryAccent, letterSpacing: 1.5, fontWeight: '800' },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: 2 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
+  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
 
-  avatarCard: { alignItems: 'center', marginTop: 8, marginBottom: 14 },
+  profileCard: { marginHorizontal: 14, marginTop: 4, paddingTop: 18, paddingBottom: 18, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'white', alignItems: 'center', ...shadow(6, 0.1, 18) },
+  avatarRing: { padding: 4, borderRadius: 54, backgroundColor: 'white', ...shadow(3, 0.12, 8) },
   cameraBtn: {
-    position: 'absolute', right: -2, bottom: -2,
-    width: 28, height: 28, borderRadius: 14,
-    backgroundColor: colors.primaryAccent, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: colors.bg,
+    position: 'absolute', right: 2, bottom: 2,
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 3, borderColor: 'white',
   },
-  name: { marginTop: 12, fontSize: 17, fontWeight: '700', color: colors.text },
-  muted: { marginTop: 2, fontSize: 12, color: colors.textSubtle },
+  name: { fontFamily: FONT[800], marginTop: 12, fontSize: 20, color: colors.text },
+  emailChip: { marginTop: 4 },
+  emailText: { fontSize: 14, color: colors.textSubtle },
 
-  card: { marginHorizontal: 14, padding: 14, borderRadius: 12, backgroundColor: 'white', borderWidth: 1, borderColor: colors.border },
-  cardKicker: { fontSize: 9, color: colors.primaryAccent, letterSpacing: 1.5, fontWeight: '800', marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border },
-  rowLabel: { fontSize: 10, color: colors.textSubtle, fontWeight: '600' },
-  rowValue: { fontSize: 13, color: colors.text, fontWeight: '600', marginTop: 1 },
+  sectionLabel: { fontFamily: FONT[700], marginTop: 22, marginBottom: 8, marginHorizontal: 18, fontSize: 14, color: colors.textDark },
+  card: { marginHorizontal: 14, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: '#edf3f1' },
+  rowLabel: { fontFamily: FONT[500], fontSize: 12, color: colors.textSubtle },
+  rowValue: { fontFamily: FONT[700], fontSize: 15, color: colors.text, marginTop: 2 },
+  menuLabel: { flex: 1, fontFamily: FONT[600], fontSize: 15, color: colors.textDark },
 
-  actions: { marginTop: 18, paddingHorizontal: 14, gap: 8 },
-  btn: { borderRadius: 9 },
-  btnContent: { paddingVertical: 4 },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 14, marginTop: 14, paddingVertical: 14, borderRadius: 16, backgroundColor: '#fff5f5', borderWidth: 1, borderColor: '#fde2e2' },
+  logoutText: { fontFamily: FONT[700], fontSize: 15, color: colors.danger },
 });

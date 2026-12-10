@@ -6,7 +6,6 @@ import { createBooking, listProvinces, listWards } from '../api/api';
 import { usePayment } from '../hooks/usePayment';
 import LocationMapPicker from '../components/LocationMapPicker';
 import { colors, FONT, shadow } from '../theme';
-import IconText from '../components/IconText';
 import { Text, TextInput } from '../components/Typography';
 import { useDialog } from '../components/AppDialog';
 
@@ -140,7 +139,7 @@ export default function BookingCreateScreen({ route, navigation }) {
             'Yêu cầu đặt chỗ của bạn đang chờ tài xế xác nhận.'
           );
         }
-        // booking đã tạo dù thanh toán ok/lỗi/huỷ, luôn chuyển sang Chuyến xe của tôi
+        // booking đã tạo dù thanh toán ok/lỗi/huỷ, chuyển sang Chuyến xe của tôi
         goToMyBookings();
         return;
       }
@@ -153,45 +152,97 @@ export default function BookingCreateScreen({ route, navigation }) {
     }
   }
 
+  const seatCount = Number(seats) || 0;
+  const maxSeats = Number(trip.seatAvailable) || 1;
+  const changeSeats = (delta) => setSeats(String(Math.min(maxSeats, Math.max(1, seatCount + delta))));
+
   return (
     <View style={styles.container}>
-      {/* Header green */}
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backIcon}>‹</Text>
+          <MaterialCommunityIcons name="chevron-left" size={22} color="#fff" />
         </TouchableOpacity>
-        <View>
-          <Text style={styles.headerKicker}>RIDEUP</Text>
-          <Text style={styles.headerTitle}>Đặt chỗ chuyến xe</Text>
-        </View>
+        <Text style={styles.headerTitle}>Đặt chỗ chuyến xe</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 14 }}>
-        {/* Thông tin chuyến */}
+      <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 28 }} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
-          <Text style={styles.cardKicker}>THÔNG TIN CHUYẾN</Text>
-          <IconText name="bus" size={16} textStyle={styles.tripLine}>
-            <Text style={{ fontWeight: '700' }}>{startLabel}</Text> → <Text style={{ fontWeight: '700' }}>{endLabel}</Text>
-          </IconText>
-          <Text style={styles.muted}>Khởi hành: {fmtTime(trip.departureTime)}</Text>
-          <Text style={styles.muted}>Tài xế: {trip.driverName}</Text>
-          {Number(trip.driverRating) > 0 && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={styles.muted}>Đánh giá: {Number(trip.driverRating).toFixed(1)}/5</Text>
-              <MaterialCommunityIcons name="star" size={12} color="#f59e0b" />
+          <View style={styles.tripTop}>
+            <Text style={styles.cardTitleInline}>Thông tin chuyến</Text>
+            <View style={styles.chip}>
+              <MaterialCommunityIcons name="clock-outline" size={13} color={colors.primaryAccent} />
+              <Text style={styles.chipText}>Khởi hành: {fmtTime(trip.departureTime)}</Text>
             </View>
-          )}
-          <Text style={styles.muted}>Còn {trip.seatAvailable}/{trip.seatTotal} ghế · Giá: {fmtMoney(trip.priceVnd)}/ghế</Text>
+          </View>
+
+          <View style={styles.route}>
+            <View style={styles.rail}>
+              <View style={[styles.dot, styles.dotFrom]} />
+              <View style={styles.railLine} />
+              <View style={[styles.dot, styles.dotTo]} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.routeText} numberOfLines={1}>{startLabel}</Text>
+              <Text style={[styles.routeText, { marginTop: 14 }]} numberOfLines={1}>{endLabel}</Text>
+            </View>
+          </View>
+
+          <View style={styles.driverRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.driverName}>Tài xế: {trip.driverName}</Text>
+              {Number(trip.driverRating) > 0 && (
+                <View style={styles.ratingRow}>
+                  <MaterialCommunityIcons name="star" size={13} color="#f59e0b" />
+                  <Text style={styles.muted}>Đánh giá: {Number(trip.driverRating).toFixed(1)}/5</Text>
+                </View>
+              )}
+            </View>
+          </View>
+
+          <View style={styles.tripStats}>
+            <View style={styles.tripStat}>
+              <Text style={styles.statLabel}>Ghế trống</Text>
+              <Text style={styles.statValue}>Còn {trip.seatAvailable}/{trip.seatTotal} ghế</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.tripStat}>
+              <Text style={styles.statLabel}>Giá</Text>
+              <Text style={[styles.statValue, { color: colors.primaryAccent }]}>{fmtMoney(trip.priceVnd)}/ghế</Text>
+            </View>
+          </View>
         </View>
 
-        {!!error && <Text style={styles.errorText}>{error}</Text>}
+        {!!error && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
 
         <View style={styles.card}>
-          <Text style={styles.label}>Số ghế muốn đặt</Text>
-          <TextInput style={styles.input} keyboardType="numeric" value={seats} onChangeText={setSeats} />
+          <View style={styles.seatRow}>
+            <Text style={styles.cardTitle}>Số ghế muốn đặt</Text>
+            <View style={styles.stepper}>
+              <TouchableOpacity
+                style={[styles.stepBtn, seatCount <= 1 && styles.stepBtnDisabled]}
+                disabled={seatCount <= 1}
+                onPress={() => changeSeats(-1)}
+              >
+                <MaterialCommunityIcons name="minus" size={16} color={seatCount <= 1 ? '#b5c4bf' : colors.primaryAccent} />
+              </TouchableOpacity>
+              <Text style={styles.stepValue}>{seats}</Text>
+              <TouchableOpacity
+                style={[styles.stepBtn, seatCount >= maxSeats && styles.stepBtnDisabled]}
+                disabled={seatCount >= maxSeats}
+                onPress={() => changeSeats(1)}
+              >
+                <MaterialCommunityIcons name="plus" size={16} color={seatCount >= maxSeats ? '#b5c4bf' : colors.primaryAccent} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
 
-          {/* Phương thức thanh toán */}
-          <IconText name="wallet-outline" size={16} textStyle={styles.section}>Phương thức thanh toán</IconText>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Phương thức thanh toán</Text>
           <View style={styles.payMethodRow}>
             {PAYMENT_METHODS.map((pm) => {
               const active = paymentMethod === pm.value;
@@ -203,21 +254,22 @@ export default function BookingCreateScreen({ route, navigation }) {
                   activeOpacity={0.8}
                 >
                   <MaterialCommunityIcons
-                    name={pm.icon}
-                    size={20}
-                    color={active ? colors.primary : colors.textSecondary}
+                    name={active ? 'radiobox-marked' : 'radiobox-blank'}
+                    size={18}
+                    color={active ? colors.primary : '#b5c4bf'}
+                    style={styles.radio}
                   />
-                  <Text style={[styles.payMethodLabel, active && styles.payMethodLabelActive]}>
-                    {pm.label}
-                  </Text>
+                  <MaterialCommunityIcons name={pm.icon} size={22} color={active ? colors.primary : colors.textSecondary} />
+                  <Text style={[styles.payMethodLabel, active && styles.payMethodLabelActive]}>{pm.label}</Text>
                   <Text style={styles.payMethodDesc} numberOfLines={1}>{pm.desc}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
+        </View>
 
-          {/* Điểm đón */}
-          <IconText name="map-marker-outline" size={16} textStyle={styles.section}>Điểm đón</IconText>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Điểm đón</Text>
           {loadingWards ? (
             <Text style={styles.muted}>Đang tải thông tin phường/xã...</Text>
           ) : (
@@ -235,9 +287,10 @@ export default function BookingCreateScreen({ route, navigation }) {
               provinceLng={Number(startProvince?.lng)}
             />
           )}
+        </View>
 
-          {/* Điểm trả */}
-          <IconText name="flag-outline" size={16} textStyle={[styles.section, { marginTop: 4 }]}>Điểm trả</IconText>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Điểm trả</Text>
           {loadingWards ? (
             <Text style={styles.muted}>Đang tải thông tin phường/xã...</Text>
           ) : (
@@ -255,22 +308,26 @@ export default function BookingCreateScreen({ route, navigation }) {
               provinceLng={Number(endProvince?.lng)}
             />
           )}
+        </View>
 
-          <IconText name="note-edit-outline" size={16} textStyle={[styles.section, { marginTop: 4 }]}>Ghi chú cho tài xế</IconText>
-          <TextInput style={[styles.input, styles.multiline, { minHeight: 70 }]} placeholder="Tôi sẽ mang theo 1 vali lớn..." placeholderTextColor="#a4b2ae" multiline value={note} onChangeText={setNote} />
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Ghi chú cho tài xế</Text>
+          <TextInput style={[styles.input, styles.multiline]} placeholder="Tôi sẽ mang theo 1 vali lớn..." placeholderTextColor="#a4b2ae" multiline value={note} onChangeText={setNote} />
         </View>
 
         <View style={styles.totalBox}>
-          <Text style={styles.totalKicker}>TỔNG TIỀN</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.totalKicker}>TỔNG TIỀN</Text>
+            <Text style={styles.totalHint}>({seats} ghế × {fmtMoney(trip.priceVnd)})</Text>
+          </View>
           <Text style={styles.totalPrice}>{fmtMoney(total)}</Text>
-          <Text style={styles.totalHint}>({seats} ghế × {fmtMoney(trip.priceVnd)})</Text>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-          <TouchableOpacity style={[styles.submitBtn, { backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border }]} onPress={() => navigation.goBack()}>
-            <Text style={[styles.submitBtnText, { color: colors.text }]}>Quay lại</Text>
+        <View style={styles.bottomActions}>
+          <TouchableOpacity style={styles.backAction} onPress={() => navigation.goBack()}>
+            <Text style={styles.backActionText}>Quay lại</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.submitBtn, { flex: 1, backgroundColor: colors.primary }]} onPress={submit} disabled={loading}>
+          <TouchableOpacity style={[styles.submitBtn, loading && { opacity: 0.7 }]} activeOpacity={0.85} onPress={submit} disabled={loading}>
             <Text style={styles.submitBtnText}>{loading ? 'Đang đặt...' : 'Xác nhận đặt chỗ'}</Text>
           </TouchableOpacity>
         </View>
@@ -281,42 +338,68 @@ export default function BookingCreateScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', minHeight: 68, paddingHorizontal: 14, backgroundColor: colors.primary },
-  backBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  backIcon: { fontFamily: FONT[700], color: 'white', fontSize: 20, fontWeight: '700' },
-  headerKicker: { fontFamily: FONT[800], fontSize: 9, fontWeight: '800', color: 'rgba(255,255,255,0.8)', letterSpacing: 1.5 },
-  headerTitle: { fontFamily: FONT[700], marginTop: 2, fontSize: 17, fontWeight: '700', color: 'white' },
+  header: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingHorizontal: 14, paddingBottom: 8, backgroundColor: colors.primary },
+  backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  headerTitle: { fontFamily: FONT[700], marginTop: 2, fontSize: 18, color: 'white' },
 
-  card: { padding: 13, marginBottom: 12, borderWidth: 1, borderColor: colors.borderMuted, borderRadius: 11, backgroundColor: 'white', ...shadow(2, 0.07, 8) },
-  cardKicker: { fontFamily: FONT[700], fontSize: 11, fontWeight: '700', color: colors.primaryAccent, textTransform: 'uppercase', marginBottom: 8 },
-  muted: { fontSize: 11, color: colors.textSecondary, marginTop: 4 },
-  tripLine: { fontSize: 12, color: colors.textDark },
-  errorText: { color: colors.danger, fontSize: 11, marginBottom: 10 },
+  card: { padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.borderMuted, borderRadius: 16, backgroundColor: 'white', ...shadow(3, 0.07, 10) },
+  cardTitleInline: { fontFamily: FONT[700], fontSize: 15, color: colors.textDark },
+  cardTitle: { fontFamily: FONT[700], fontSize: 15, color: colors.textDark, marginBottom: 10 },
+  muted: { fontSize: 12, color: colors.textSecondary },
 
-  label: { fontFamily: FONT[600], fontSize: 11, color: colors.textSecondary, marginBottom: 4, fontWeight: '600' },
-  input: { paddingHorizontal: 10, paddingVertical: 10, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 8, backgroundColor: colors.surfaceMuted, fontSize: 12, color: colors.textDark, marginBottom: 8 },
-  multiline: { minHeight: 50, textAlignVertical: 'top' },
+  tripTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14, flexWrap: 'wrap' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: '#f3f7f5' },
+  chipText: { fontFamily: FONT[600], fontSize: 12, color: colors.textDark },
+  route: { flexDirection: 'row' },
+  rail: { width: 14, alignItems: 'center', paddingVertical: 4 },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: 'white' },
+  dotFrom: { borderColor: colors.primary },
+  dotTo: { borderColor: '#e8590c' },
+  railLine: { flex: 1, width: 2, marginVertical: 3, backgroundColor: '#dfece6' },
+  routeText: { fontFamily: FONT[700], fontSize: 16, color: colors.textDark, marginLeft: 10 },
 
-  section: { fontFamily: FONT[700], marginTop: 12, marginBottom: 6, fontSize: 13, fontWeight: '700', color: colors.textDark },
+  driverRow: { flexDirection: 'row', alignItems: 'center', gap: 0, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#edf3f1' },
+  driverName: { fontFamily: FONT[600], fontSize: 14, color: colors.textDark },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
 
-  payMethodRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  tripStats: { flexDirection: 'row', alignItems: 'center', marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: '#f5f9f7' },
+  tripStat: { flex: 1 },
+  statDivider: { width: 1, alignSelf: 'stretch', marginHorizontal: 10, backgroundColor: '#e1ebe7' },
+  statLabel: { fontSize: 11, color: colors.textSubtle },
+  statValue: { fontFamily: FONT[700], fontSize: 14, color: colors.textDark, marginTop: 2 },
+
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, padding: 10, marginBottom: 12, borderRadius: 12, borderWidth: 1, borderColor: '#f2cccc', backgroundColor: colors.dangerLightBg },
+  errorText: { flex: 1, color: colors.danger, fontSize: 13 },
+
+  seatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 3, borderRadius: 999, backgroundColor: '#f3f7f5' },
+  stepBtn: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'white', borderWidth: 1, borderColor: '#d5e6de' },
+  stepBtnDisabled: { borderColor: '#edf3f1', backgroundColor: '#f7faf9' },
+  stepValue: { fontFamily: FONT[700], minWidth: 26, textAlign: 'center', fontSize: 15, color: colors.textDark },
+
+  input: { paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 12, backgroundColor: colors.surfaceMuted, fontSize: 13, color: colors.textDark },
+  multiline: { minHeight: 80, textAlignVertical: 'top' },
+
+  payMethodRow: { flexDirection: 'row', gap: 10 },
   payMethod: {
-    flex: 1, paddingVertical: 10, paddingHorizontal: 8,
-    borderWidth: 1, borderColor: colors.borderLight, borderRadius: 9,
-    backgroundColor: colors.surfaceMuted, alignItems: 'center', gap: 4,
+    flex: 1, paddingVertical: 14, paddingHorizontal: 14,
+    borderWidth: 1.5, borderColor: colors.borderLight, borderRadius: 14,
+    backgroundColor: 'white', alignItems: 'flex-start', gap: 2,
   },
-  payMethodActive: {
-    borderColor: colors.primary, backgroundColor: colors.primaryLight,
-  },
-  payMethodLabel: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
+  payMethodActive: { borderColor: colors.primary, backgroundColor: '#f4fbf7' },
+  radio: { position: 'absolute', top: 8, right: 8 },
+  payMethodLabel: { fontFamily: FONT[700], fontSize: 14, color: colors.textSecondary },
   payMethodLabelActive: { color: colors.primaryDark },
-  payMethodDesc: { fontSize: 10, color: colors.textMuted, textAlign: 'center' },
+  payMethodDesc: { fontSize: 12, color: colors.textMuted },
 
-  totalBox: { marginTop: 14, padding: 13, borderRadius: 11, backgroundColor: colors.primaryLight, borderWidth: 1, borderColor: '#9ddcba' },
-  totalKicker: { fontFamily: FONT[700], fontSize: 11, fontWeight: '700', color: '#15803d' },
-  totalPrice: { fontFamily: FONT[700], fontSize: 24, fontWeight: '700', color: '#15803d', marginTop: 4 },
-  totalHint: { fontSize: 11, color: '#15803d' },
+  totalBox: { flexDirection: 'row', alignItems: 'center', marginTop: 4, padding: 16, borderRadius: 16, backgroundColor: colors.primaryLight, borderWidth: 1, borderColor: '#bfe8d1' },
+  totalKicker: { fontFamily: FONT[800], fontSize: 12, color: '#15803d', letterSpacing: 0.5 },
+  totalPrice: { fontFamily: FONT[800], fontSize: 22, color: '#15803d' },
+  totalHint: { fontSize: 12, color: '#15803d', marginTop: 2 },
 
-  submitBtn: { flex: 1, padding: 12, borderRadius: 9, alignItems: 'center' },
-  submitBtnText: { fontFamily: FONT[700], color: 'white', fontSize: 12, fontWeight: '700' },
+  bottomActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  backAction: { paddingVertical: 13, paddingHorizontal: 20, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
+  backActionText: { fontFamily: FONT[700], color: colors.text, fontSize: 14 },
+  submitBtn: { flex: 1, flexDirection: 'row', gap: 6, paddingVertical: 13, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  submitBtnText: { fontFamily: FONT[700], color: 'white', fontSize: 14 },
 });

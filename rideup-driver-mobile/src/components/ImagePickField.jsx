@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
-import { Button } from 'react-native-paper';
 import { resolveMediaUrl } from '../api/api';
 import { compressImage } from '../utils/compressImage';
-import { FONT } from '../theme';
+import { colors, FONT } from '../theme';
 import { Text } from './Typography';
 
 export default function ImagePickField({ label, file, existingPath, onChange }) {
@@ -60,27 +60,38 @@ export default function ImagePickField({ label, file, existingPath, onChange }) 
 
   return (
     <View style={styles.wrap}>
-      <Text variant="labelMedium" style={styles.label}>{label}</Text>
-      {source && <Image source={source} style={styles.image} resizeMode="cover" />}
+      <Text style={styles.label}>{label}</Text>
+      {source ? (
+        <Image source={source} style={styles.image} resizeMode="cover" />
+      ) : (
+        <View style={styles.placeholder}>
+          <MaterialCommunityIcons name="image-outline" size={28} color="#9aaca6" />
+        </View>
+      )}
       {!file?.uri && !!existingPath && (
-        <Text variant="bodySmall" style={styles.hint}>Đang dùng ảnh đã gửi trước đó. Chọn ảnh mới nếu muốn thay.</Text>
+        <Text style={styles.hint}>Đang dùng ảnh đã gửi trước đó. Chọn ảnh mới nếu muốn thay.</Text>
       )}
       <View style={styles.row}>
-        <Button mode="outlined" icon="image-multiple-outline" style={{ flex: 1 }} onPress={() => pick('lib')}>
-          {source ? 'Chọn ảnh khác' : 'Chọn ảnh'}
-        </Button>
-        <Button mode="outlined" icon="camera-outline" style={{ flex: 1 }} onPress={() => pick('camera')}>
-          Chụp ảnh
-        </Button>
+        <TouchableOpacity style={styles.btn} activeOpacity={0.8} onPress={() => pick('lib')}>
+          <MaterialCommunityIcons name="image-multiple-outline" size={17} color={colors.primaryAccent} />
+          <Text style={styles.btnText}>{source ? 'Chọn ảnh khác' : 'Chọn ảnh'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.btn} activeOpacity={0.8} onPress={() => pick('camera')}>
+          <MaterialCommunityIcons name="camera-outline" size={17} color={colors.primaryAccent} />
+          <Text style={styles.btnText}>Chụp ảnh</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 14 },
-  label: { fontFamily: FONT[700], fontWeight: '700', color: '#374151', marginBottom: 6 },
-  image: { width: '100%', height: 170, borderRadius: 8, backgroundColor: '#e5e7eb', marginBottom: 6 },
-  hint: { color: '#6b7280', marginBottom: 6 },
+  wrap: { marginBottom: 16 },
+  label: { fontFamily: FONT[600], fontSize: 13, color: colors.textSecondary, marginBottom: 6 },
+  image: { width: '100%', height: 170, borderRadius: 12, backgroundColor: '#e5e7eb', marginBottom: 8 },
+  placeholder: { height: 110, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#cfe2da', backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  hint: { fontSize: 12, color: colors.textSubtle, marginBottom: 8 },
   row: { flexDirection: 'row', gap: 8 },
+  btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.primaryFaintest },
+  btnText: { fontFamily: FONT[700], fontSize: 14, color: colors.primaryAccent },
 });

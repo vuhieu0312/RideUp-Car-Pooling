@@ -15,6 +15,8 @@ import { Text } from '../components/Typography';
 import Logo from '../components/Logo';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
 
+const TO_COLOR = '#e8590c';
+
 const UPCOMING_STATUSES = ['PENDING_PAYMENT', 'WAITING_DRIVER_APPROVAL', 'CONFIRMED'];
 
 const shortProvinceName = (name) => (name || '').replace(/^(Thành phố|Tỉnh)\s+/i, '').trim();
@@ -155,6 +157,7 @@ export default function HomeScreen({ navigation }) {
 
           <PickerField
             icon="map-marker"
+            tone="from"
             label="TỈNH ĐÓN"
             title="Chọn tỉnh/thành phố đón"
             recentKey="from"
@@ -169,6 +172,7 @@ export default function HomeScreen({ navigation }) {
           />
           <PickerField
             icon="map-marker-radius"
+            tone="from"
             label="KHU VỰC ĐÓN (không bắt buộc)"
             title="Chọn khu vực đón"
             sectionTitle="Khu vực"
@@ -180,8 +184,10 @@ export default function HomeScreen({ navigation }) {
             onSelect={(id) => { setPickupWardId(id); setPickerOpen(null); }}
             placeholder="Tất cả khu vực"
           />
+          <View style={styles.routeGap} />
           <PickerField
             icon="map-marker"
+            tone="to"
             label="TỈNH TRẢ"
             title="Chọn tỉnh/thành phố trả"
             recentKey="to"
@@ -196,6 +202,7 @@ export default function HomeScreen({ navigation }) {
           />
           <PickerField
             icon="map-marker-radius"
+            tone="to"
             label="KHU VỰC TRẢ (không bắt buộc)"
             title="Chọn khu vực trả"
             sectionTitle="Khu vực"
@@ -208,25 +215,30 @@ export default function HomeScreen({ navigation }) {
             placeholder="Tất cả khu vực"
           />
 
-          <DateField value={date} onChange={setDate} minDate={todayIso()} />
+          <View style={[styles.selectRow, styles.dateRow]}>
+            <MaterialCommunityIcons name="calendar-month-outline" size={18} color={colors.primaryAccent} style={styles.rowIcon} />
+            <View style={styles.fieldCopy}>
+              <DateField value={date} onChange={setDate} minDate={todayIso()} />
+            </View>
+          </View>
 
           <View style={styles.dateShortcuts}>
-            <ShortcutButton label="Hôm nay" onPress={() => setDate(todayIso())} />
-            <ShortcutButton label="Ngày mai" onPress={() => setDate(tomorrowIso())} />
+            <ShortcutButton label="Hôm nay" active={date === todayIso()} onPress={() => setDate(todayIso())} />
+            <ShortcutButton label="Ngày mai" active={date === tomorrowIso()} onPress={() => setDate(tomorrowIso())} />
           </View>
 
           {!!searchError && <Text style={styles.searchError}>{searchError}</Text>}
 
-          <TouchableOpacity style={styles.searchButton} onPress={searchTripsAction} disabled={searching}>
+          <TouchableOpacity style={[styles.searchButton, searching && styles.searchButtonBusy]} activeOpacity={0.85} onPress={searchTripsAction} disabled={searching}>
             {searching ? <Text style={styles.searchButtonText}>Đang tìm chuyến...</Text> : <><MaterialCommunityIcons name="magnify" size={18} color="#fff" /><Text style={styles.searchButtonText}>Tìm chuyến ngay</Text></>}
           </TouchableOpacity>
         </View>
 
         {/* Open trips */}
-        <View style={[styles.panel, { marginTop: 18 }]}>
+        <View style={[styles.panel, styles.panelSecond]}>
           <View style={styles.sectionHeading}>
             <Text style={styles.panelTitle}>Chuyến xe đang mở</Text>
-            <TouchableOpacity onPress={() => setTrips([])}>
+            <TouchableOpacity style={styles.refreshButton} onPress={() => setTrips([])}>
               <Text style={styles.refreshLink}>Làm mới</Text>
             </TouchableOpacity>
           </View>
@@ -248,13 +260,11 @@ export default function HomeScreen({ navigation }) {
             </View>
           ) : searched ? (
             <View style={styles.emptyState}>
-              <View style={styles.emptyIcon}><MaterialCommunityIcons name="car-outline" size={18} color={colors.primaryAccent} /></View>
               <Text style={styles.emptyStrong}>Không có chuyến phù hợp</Text>
               <Text style={styles.emptySpan}>Thử đổi ngày hoặc điểm đi, điểm đến.</Text>
             </View>
           ) : (
             <View style={styles.emptyState}>
-              <View style={styles.emptyIcon}><MaterialCommunityIcons name="car-outline" size={18} color={colors.primaryAccent} /></View>
               <Text style={styles.emptyStrong}>Chưa có chuyến xe đang mở</Text>
               <Text style={styles.emptySpan}>Hãy chọn điểm đi và điểm đến để tìm chuyến phù hợp.</Text>
             </View>
@@ -275,10 +285,10 @@ function Stat({ icon, value, label, accent }) {
   );
 }
 
-function PickerField({ icon, label, title, recentKey, sectionTitle, value, options, isOpen, onOpenMenu, onCloseMenu, onSelect, placeholder }) {
+function PickerField({ icon, tone = 'from', label, title, recentKey, sectionTitle, value, options, isOpen, onOpenMenu, onCloseMenu, onSelect, placeholder }) {
   return (
-    <View style={styles.selectRow}>
-      <MaterialCommunityIcons name={icon} size={16} color={colors.primaryAccent} style={styles.rowIcon} />
+    <View style={[styles.selectRow, isOpen && styles.selectRowActive]}>
+      <MaterialCommunityIcons name={icon} size={18} color={tone === 'to' ? TO_COLOR : colors.primaryAccent} style={styles.rowIcon} />
       <View style={styles.fieldCopy}>
         <Text style={styles.fieldLabel}>{label}</Text>
         <Picker
@@ -298,42 +308,60 @@ function PickerField({ icon, label, title, recentKey, sectionTitle, value, optio
   );
 }
 
-function ShortcutButton({ label, onPress }) {
+function ShortcutButton({ label, active, onPress }) {
   return (
-    <TouchableOpacity onPress={onPress} style={styles.shortcut}>
-      <Text style={styles.shortcutText}>{label}</Text>
+    <TouchableOpacity onPress={onPress} style={[styles.shortcut, active && styles.shortcutActive]}>
+      <Text style={[styles.shortcutText, active && styles.shortcutTextActive]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
 function TripCard({ trip, provinceName, fmtTime, fmtMoney, onBook }) {
+  const full = Number(trip.seatAvailable) <= 0;
   return (
     <View style={styles.tripCard}>
       <View style={styles.tripCardHead}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.tripRoute}>{provinceName(trip.startProvinceId)} → {provinceName(trip.endProvinceId)}</Text>
-          <View style={styles.tripTimeRow}><MaterialCommunityIcons name="clock-outline" size={13} color={colors.textSubtle} /><Text style={styles.tripTime}>{fmtTime(trip.departureTime)}</Text></View>
+        <View style={styles.tripRouteCol}>
+          <View style={styles.tripStop}>
+            <View style={[styles.tripDot, styles.tripDotFrom]} />
+            <Text style={styles.tripRoute} numberOfLines={1}>{provinceName(trip.startProvinceId)}</Text>
+          </View>
+          <View style={styles.tripRail} />
+          <View style={styles.tripStop}>
+            <View style={[styles.tripDot, styles.tripDotTo]} />
+            <Text style={styles.tripRoute} numberOfLines={1}>{provinceName(trip.endProvinceId)}</Text>
+          </View>
         </View>
-        <View>
+        <View style={styles.tripPriceBox}>
           <Text style={styles.tripPrice}>{fmtMoney(trip.priceVnd)}</Text>
           <Text style={styles.tripPriceUnit}>/ghế</Text>
         </View>
       </View>
-      <View style={styles.tripMeta}>
-        <View>
-          <Text>Tài xế: {trip.driverName || 'RideUp'}</Text>
+
+      <View style={styles.tripChips}>
+        <View style={styles.tripChip}>
+          <MaterialCommunityIcons name="clock-outline" size={13} color={colors.primaryAccent} />
+          <Text style={styles.tripChipText}>{fmtTime(trip.departureTime)}</Text>
+        </View>
+        <View style={[styles.tripChip, full && styles.tripChipFull]}>
+          <Text style={[styles.tripChipText, full && { color: colors.dangerText }]}>Còn {trip.seatAvailable}/{trip.seatTotal} ghế</Text>
+        </View>
+      </View>
+
+      <View style={styles.tripFooter}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.driverName} numberOfLines={1}>Tài xế: {trip.driverName || 'RideUp'}</Text>
           {Number(trip.driverRating) > 0 && (
             <View style={styles.driverMeta}>
-              <Text>Đánh giá: {Number(trip.driverRating).toFixed(1)}/5</Text>
-              <MaterialCommunityIcons name="star" size={14} color="#f59e0b" />
+              <MaterialCommunityIcons name="star" size={13} color="#f59e0b" />
+              <Text style={styles.driverRating}>Đánh giá: {Number(trip.driverRating).toFixed(1)}/5</Text>
             </View>
           )}
         </View>
-        <Text>Còn {trip.seatAvailable}/{trip.seatTotal} ghế</Text>
+        <TouchableOpacity style={styles.bookButton} activeOpacity={0.85} onPress={onBook}>
+          <Text style={styles.bookButtonText}>Đặt chỗ</Text>
+        </TouchableOpacity>
       </View>
-      <TouchableOpacity style={styles.bookButton} onPress={onBook}>
-        <Text style={styles.bookButtonText}>Đặt chỗ</Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -367,7 +395,7 @@ function renderHeroAvatar(user) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  hero: { minHeight: 240, padding: 18, paddingBottom: 36, justifyContent: 'flex-start' },
+  hero: { minHeight: 240, padding: 18, paddingBottom: 56, justifyContent: 'flex-start' },
   heroOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.heroOverlay },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   brand: { fontFamily: FONT[800], fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.75)', letterSpacing: 2 },
@@ -380,7 +408,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center',
   },
   heroTitle: { fontFamily: FONT[700], marginTop: 28, fontSize: 25, fontWeight: '700', color: 'white', lineHeight: 28 },
-  heroSubtitle: { fontFamily: FONT[400], marginTop: 4, fontSize: 11, color: 'rgba(255,255,255,0.82)' },
+  heroSubtitle: { fontFamily: FONT[400], marginTop: 4, fontSize: 13, color: 'rgba(255,255,255,0.82)' },
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 82 },
 
   statsRow: { flexDirection: 'row', marginHorizontal: 14, marginTop: -26, marginBottom: 16, gap: 7, zIndex: 2 },
@@ -390,41 +418,67 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 17, fontWeight: '700', color: colors.text },
   statLabel: { marginTop: 4, fontSize: 9, color: colors.textMuted },
 
-  panel: { marginHorizontal: 14, padding: 14, borderRadius: 12, backgroundColor: 'white', ...shadow(2, 0.07, 10) },
-  panelTitle: { fontSize: 16, fontWeight: '700', color: colors.textDark },
-  panelHeading: { marginBottom: 12 },
-  panelHint: { fontSize: 9, color: colors.textLabel, marginTop: 1 },
+  panel: { marginHorizontal: 14, marginTop: -30, padding: 16, borderRadius: 18, backgroundColor: 'white', zIndex: 2, ...shadow(6, 0.1, 18) },
+  panelSecond: { marginTop: 16 },
+  panelTitle: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+  panelHeading: { marginBottom: 14 },
+  panelHint: { fontSize: 11, color: colors.textLabel, marginTop: 2 },
 
-  selectRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginBottom: 6, paddingHorizontal: 9, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 8, backgroundColor: colors.surfaceMuted },
-  rowIcon: { width: 24, fontSize: 13, color: colors.primaryAccent, textAlign: 'center' },
+  selectRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surfaceMuted },
+  selectRowActive: { borderColor: colors.primary, backgroundColor: 'white' },
+  dateRow: { marginTop: 4, marginBottom: 8 },
+  iconBadge: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  iconBadgeFrom: { backgroundColor: colors.primaryFaintest },
+  iconBadgeTo: { backgroundColor: '#fff1e8' },
+  rowIcon: { width: 24, textAlign: 'center' },
   fieldCopy: { flex: 1, marginLeft: 8 },
-  fieldLabel: { fontSize: 8, fontWeight: '700', color: colors.textLabel, letterSpacing: 0.25 },
+  fieldLabel: { fontSize: 10, fontWeight: '700', color: colors.textLabel, letterSpacing: 0.4 },
 
-  dateShortcuts: { flexDirection: 'row', gap: 6, marginLeft: 33, marginTop: 3, marginBottom: 10 },
-  shortcut: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: colors.primaryFaintest },
-  shortcutText: { fontSize: 9, color: colors.textMuted, fontWeight: '500' },
+  routeGap: { height: 8 },
+  routeDividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  routeDividerIcon: { width: 26, height: 26, borderRadius: 13, marginHorizontal: 8, borderWidth: 1, borderColor: colors.borderMuted, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
 
-  searchError: { marginBottom: 10, padding: 9, borderWidth: 1, borderColor: '#f2cccc', borderRadius: 8, backgroundColor: colors.dangerLightBg, color: '#b34f4f', fontSize: 10 },
-  searchButton: { flexDirection: 'row', gap: 6, backgroundColor: colors.primary, paddingVertical: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  searchButtonText: { color: 'white', fontSize: 13, fontWeight: '700' },
+  dateShortcuts: { flexDirection: 'row', gap: 8, marginTop: 2, marginBottom: 14 },
+  shortcut: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.borderMuted, backgroundColor: 'white' },
+  shortcutActive: { borderColor: colors.primary, backgroundColor: colors.primaryFaintest },
+  shortcutText: { fontSize: 12, color: colors.textMuted, fontWeight: '500' },
+  shortcutTextActive: { color: colors.primaryAccent, fontWeight: '700' },
+
+  searchError: { marginBottom: 12, padding: 10, borderWidth: 1, borderColor: '#f2cccc', borderRadius: 10, backgroundColor: colors.dangerLightBg, color: '#b34f4f', fontSize: 12 },
+  searchButton: { flexDirection: 'row', gap: 8, backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', ...shadow(4, 0.25, 10, colors.primary) },
+  searchButtonBusy: { opacity: 0.7 },
+  searchButtonText: { color: 'white', fontSize: 15, fontWeight: '700' },
 
   sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  refreshLink: { color: colors.primaryAccent, fontSize: 10, fontWeight: '700' },
+  refreshButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.primaryFaintest },
+  refreshLink: { color: colors.primaryAccent, fontSize: 12, fontWeight: '700' },
 
-  emptyState: { marginTop: 14, paddingVertical: 19, paddingHorizontal: 12, borderWidth: 1, borderColor: '#cfe2da', borderStyle: 'dashed', borderRadius: 9, alignItems: 'center' },
-  emptyIcon: { width: 35, height: 35, borderRadius: 17.5, backgroundColor: colors.primaryFaintest, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
-  emptyStrong: { color: '#36564d', fontSize: 12, fontWeight: '700' },
-  emptySpan: { marginTop: 4, fontSize: 10, color: colors.textSubtle },
+  emptyState: { marginTop: 14, paddingVertical: 24, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.borderLight, alignItems: 'center' },
+  emptyIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primaryFaintest, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  emptyStrong: { color: '#36564d', fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  emptySpan: { marginTop: 4, fontSize: 12, color: colors.textSubtle, textAlign: 'center' },
 
-  tripCard: { padding: 12, borderWidth: 1, borderColor: colors.borderMuted, borderRadius: 9, backgroundColor: colors.surfaceMuted, marginBottom: 8 },
-  tripCardHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  tripRoute: { fontSize: 12, color: colors.textDark, fontWeight: '600' },
-  tripTimeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  tripTime: { fontSize: 10, color: colors.textSubtle },
-  tripPrice: { fontSize: 12, fontWeight: '700', color: colors.primaryAccent },
-  tripPriceUnit: { fontSize: 9, fontWeight: '500', color: colors.primaryAccent, textAlign: 'right' },
-  tripMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 9, fontSize: 10, color: colors.textSubtle },
-  driverMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  bookButton: { marginTop: 10, paddingVertical: 8, borderRadius: 7, backgroundColor: colors.primary, alignItems: 'center' },
-  bookButtonText: { color: 'white', fontSize: 11, fontWeight: '700' },
+  tripCard: { padding: 14, borderWidth: 1, borderColor: colors.borderMuted, borderRadius: 14, backgroundColor: 'white', marginBottom: 10, ...shadow(2, 0.06, 8) },
+  tripCardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  tripRouteCol: { flex: 1, marginRight: 10 },
+  tripStop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tripDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, backgroundColor: 'white' },
+  tripDotFrom: { borderColor: colors.primary },
+  tripDotTo: { borderColor: TO_COLOR },
+  tripRail: { width: 2, height: 12, marginLeft: 4, marginVertical: 2, backgroundColor: colors.borderMuted },
+  tripRoute: { flex: 1, fontSize: 14, color: colors.textDark, fontWeight: '700' },
+  tripPriceBox: { alignItems: 'flex-end' },
+  tripPrice: { fontSize: 16, fontWeight: '800', color: colors.primaryAccent },
+  tripPriceUnit: { fontSize: 11, fontWeight: '500', color: colors.textSubtle },
+  tripChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  tripChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.primaryFaintest },
+  tripChipFull: { backgroundColor: colors.dangerBg },
+  tripChipText: { fontSize: 12, fontWeight: '600', color: colors.textDark },
+  tripFooter: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  driverAvatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primaryFaintest, alignItems: 'center', justifyContent: 'center' },
+  driverName: { fontSize: 13, fontWeight: '600', color: colors.textDark },
+  driverMeta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  driverRating: { fontSize: 12, color: colors.textSubtle },
+  bookButton: { paddingVertical: 9, paddingHorizontal: 18, borderRadius: 10, backgroundColor: colors.primary },
+  bookButtonText: { color: 'white', fontSize: 13, fontWeight: '700' },
 });

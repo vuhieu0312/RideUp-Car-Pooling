@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DeviceEventEmitter, FlatList, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { DeviceEventEmitter, FlatList, Linking, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -273,7 +273,6 @@ export default function MyBookingsScreen({ navigation }) {
     <View style={styles.container}>
       <View style={[styles.heading, { paddingTop: insets.top + 16 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>RIDEUP</Text>
           <Text style={styles.title}>Chuyến xe của tôi</Text>
         </View>
         <TouchableOpacity onPress={load} style={styles.refreshBtn}>
@@ -407,7 +406,6 @@ export default function MyBookingsScreen({ navigation }) {
                 <View style={styles.bookingSummary}>
                   <Text style={styles.code}>Mã: <Text style={{ fontWeight: '700' }}>{b.bookingCode}</Text></Text>
                   <View style={styles.tripTimeRow}>
-                    <MaterialCommunityIcons name="bus" size={15} color={colors.textDark} />
                     <Text style={styles.tripTime}>Khởi hành {fmtDeparture(b.tripDeparture)}</Text>
                   </View>
                   <Text style={styles.route} numberOfLines={2}>{routeText(b)}</Text>
@@ -439,6 +437,19 @@ export default function MyBookingsScreen({ navigation }) {
                 </View>
               </View>
 
+              {!!b.driverPhone && (
+                <View style={styles.phoneRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.phoneLabel}>Số điện thoại tài xế</Text>
+                    <Text style={styles.phoneNumber}>{b.driverPhone}</Text>
+                  </View>
+                  <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL(`tel:${b.driverPhone}`)}>
+                    <MaterialCommunityIcons name="phone" size={15} color="#fff" />
+                    <Text style={styles.callBtnText}>Gọi</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
               {!!b.cancelReason && (
                 <Text style={styles.cancelReason}>Lý do: {b.cancelReason}</Text>
               )}
@@ -467,7 +478,6 @@ export default function MyBookingsScreen({ navigation }) {
                           setReviewError('');
                         }}
                       >
-                        <MaterialCommunityIcons name="star-outline" size={16} color="#d99000" />
                         <Text style={styles.reviewButtonText}>Đánh giá</Text>
                       </TouchableOpacity>
                     )
@@ -607,6 +617,11 @@ function categoryLabel(category) {
 }
 
 const styles = StyleSheet.create({
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#f3faf6', borderWidth: 1, borderColor: '#dfece6' },
+  phoneLabel: { fontSize: 11, color: '#78908a' },
+  phoneNumber: { fontSize: 14, fontWeight: '700', color: '#17312c', marginTop: 1 },
+  callBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#0caf63' },
+  callBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   container: { flex: 1, backgroundColor: colors.bg },
   heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16 },
   kicker: { fontSize: 10, fontWeight: '800', color: colors.primaryAccent, letterSpacing: 1.5 },

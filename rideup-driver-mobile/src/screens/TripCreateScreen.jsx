@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Button, HelperText, IconButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createTrip, listProvinces, listWards } from '../api/api';
-import { colors, FONT, typography } from '../theme';
+import { createTrip, listMyVehicles, listProvinces, listWards } from '../api/api';
+import { colors, FONT, shadow, typography } from '../theme';
 import WardMultiPicker from '../components/WardMultiPicker';
 import FullScreenPicker from '../components/FullScreenPicker';
 import DateField from '../components/DateField';
@@ -21,12 +20,13 @@ export default function TripCreateScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [openPicker, setOpenPicker] = useState(null);
+  const [capacity, setCapacity] = useState(null);
 
   const [form, setForm] = useState({
     startProvinceId: '', endProvinceId: '',
     pickupWardIds: [], dropoffWardIds: [],
     departureDate: '', departureTime: '',
-    seatTotal: '', priceVnd: 120000, note: '',
+    seatTotal: '1', priceVnd: 120000, note: '',
   });
 
   useEffect(() => {
@@ -56,6 +56,22 @@ export default function TripCreateScreen({ navigation }) {
   }, [form.endProvinceId]);
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+
+  useEffect(() => {
+    listMyVehicles()
+      .then((vs) => {
+        const active = (vs || []).find((v) => v.status === 'ACTIVE');
+        if (active?.seatCapacity) setCapacity(Number(active.seatCapacity));
+      })
+      .catch(() => {});
+  }, []);
+
+  const seatCount = Number(form.seatTotal) || 0;
+  const changeSeats = (delta) => {
+    const max = capacity || 99;
+    set('seatTotal')(String(Math.min(max, Math.max(1, seatCount + delta))));
+  };
+  const priceText = form.priceVnd ? new Intl.NumberFormat('vi-VN').format(form.priceVnd) : '';
 
   function toggleWard(field, id) {
     setForm((f) => ({
@@ -102,9 +118,11 @@ export default function TripCreateScreen({ navigation }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.topBar, { paddingTop: insets.top + 4 }]}>
-        <IconButton icon="arrow-left" iconColor={colors.textDark} onPress={() => navigation.goBack()} />
-        <View>
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Tạo chuyến xe</Text>
           <Text style={styles.headerSubtitle}>Thêm chuyến xe vào lịch trình</Text>
         </View>
@@ -115,7 +133,6 @@ export default function TripCreateScreen({ navigation }) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {/* Section 1 — Tuyến đường */}
         <Section title="1. Tuyến đường">
           <PickerField
             label="Tỉnh đón *"
@@ -153,7 +170,6 @@ export default function TripCreateScreen({ navigation }) {
           />
         </Section>
 
-        {/* Section 2 — Lịch khởi hành */}
         <Section title="2. Lịch khởi hành">
           <View style={styles.row}>
             <View style={styles.inputFlex}>
@@ -167,31 +183,34 @@ export default function TripCreateScreen({ navigation }) {
           </View>
         </Section>
 
-        {/* Section 3 — Số ghế */}
-        <Section title="3. Số ghế">
-          <TextInput
-            style={styles.input}
-            placeholder="Số ghế *"
-            placeholderTextColor={colors.textSubtle}
-            value={form.seatTotal}
-            onChangeText={(v) => set('seatTotal')(v.replace(/\D/g, ''))}
-            keyboardType="numeric"
-          />
+        <Section title="3. Số ghế và giá vé">
+          <View style={styles.seatRow}>
+            <Text style={styles.seatLabel}>Số ghế *</Text>
+            <View style={styles.stepper}>
+              <TouchableOpacity style={[styles.stepBtn, seatCount <= 1 && styles.stepBtnOff]} disabled={seatCount <= 1} onPress={() => changeSeats(-1)}>
+                <MaterialCommunityIcons name="minus" size={16} color={seatCount <= 1 ? '#b5c4bf' : colors.primaryAccent} />
+              </TouchableOpacity>
+              <Text style={styles.stepValue}>{form.seatTotal || 0}</Text>
+              <TouchableOpacity style={[styles.stepBtn, !!capacity && seatCount >= capacity && styles.stepBtnOff]} disabled={!!capacity && seatCount >= capacity} onPress={() => changeSeats(1)}>
+                <MaterialCommunityIcons name="plus" size={16} color={capacity && seatCount >= capacity ? '#b5c4bf' : colors.primaryAccent} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <Text style={styles.fieldLabel}>Giá vé *</Text>
+          <View style={styles.priceBox}>
+            <TextInput
+              style={styles.priceInput}
+              placeholder="Giá vé (VND) *"
+              placeholderTextColor={colors.textSubtle}
+              value={priceText}
+              onChangeText={(v) => set('priceVnd')(Number(v.replace(/\D/g, '')) || 0)}
+              keyboardType="numeric"
+            />
+            <Text style={styles.priceUnit}>đ/ghế</Text>
+          </View>
         </Section>
 
-        {/* Section 4 — Giá vé */}
-        <Section title="Giá vé (VND/khách)">
-          <TextInput
-            style={styles.input}
-            placeholder="Giá vé (VND) *"
-            placeholderTextColor={colors.textSubtle}
-            value={String(form.priceVnd)}
-            onChangeText={(v) => set('priceVnd')(Number(v) || 0)}
-            keyboardType="numeric"
-          />
-        </Section>
-
-        {/* Section 5 — Ghi chú */}
         <Section title="4. Ghi chú (tùy chọn)">
           <TextInput
             style={[styles.input, styles.noteInput]}
@@ -205,12 +224,12 @@ export default function TripCreateScreen({ navigation }) {
           />
         </Section>
 
-        {!!error && <HelperText type="error" visible style={styles.error}>{error}</HelperText>}
+        {!!error && <Text style={styles.error}>{error}</Text>}
 
-        <Button mode="contained" onPress={submit} loading={loading} disabled={loading}
-          buttonColor={colors.primary} textColor="#fff" style={styles.submit} contentStyle={styles.submitContent} labelStyle={styles.submitLabel}>
-          {loading ? 'Đang tạo...' : 'Tạo chuyến xe'}
-        </Button>
+        <TouchableOpacity style={[styles.submit, loading && { opacity: 0.7 }]} activeOpacity={0.85} onPress={submit} disabled={loading}>
+          {loading && <ActivityIndicator size="small" color="#fff" />}
+          <Text style={styles.submitLabel}>{loading ? 'Đang tạo...' : 'Tạo chuyến xe'}</Text>
+        </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -255,21 +274,16 @@ function PickerField({ label, value, options, isOpen, onOpen, onClose, onSelect,
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
 
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 2, backgroundColor: colors.bg },
-  headerTitle: { ...typography.title, color: colors.text, fontSize: 18, lineHeight: 22 },
-  headerSubtitle: { ...typography.body, color: colors.textSubtle, fontSize: 11, lineHeight: 15 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: colors.bg },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
+  headerTitle: { fontFamily: FONT[800], color: colors.text, fontSize: 20 },
+  headerSubtitle: { color: colors.textSubtle, fontSize: 12, marginTop: 1 },
 
   content: { padding: 14, paddingBottom: 100 },
 
-  section: {
-    marginBottom: 12,
-    borderRadius: 11,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  sectionBody: { padding: 13 },
-  sectionTitle: { ...typography.section, paddingHorizontal: 13, paddingTop: 12, paddingBottom: 4, color: colors.textDark, fontSize: 14, lineHeight: 19 },
+  section: { marginBottom: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },
+  sectionBody: { paddingHorizontal: 14, paddingBottom: 14 },
+  sectionTitle: { fontFamily: FONT[700], paddingHorizontal: 14, paddingTop: 14, color: colors.textDark, fontSize: 15 },
 
   row: { flexDirection: 'row', gap: 8 },
   inputFlex: { flex: 1 },
@@ -279,32 +293,41 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 9,
+    borderRadius: 12,
     backgroundColor: colors.surfaceMuted,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.text,
   },
   noteInput: { minHeight: 86, paddingTop: 10 },
 
-  fieldLabel: { ...typography.label, marginTop: 9, marginBottom: 5, color: colors.textSecondary, fontSize: 11 },
+  fieldLabel: { fontFamily: FONT[600], marginTop: 12, marginBottom: 6, color: colors.textSecondary, fontSize: 13 },
 
   pickerButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderRadius: 9,
+    borderRadius: 12,
     backgroundColor: colors.surfaceMuted,
   },
-  pickerText: { flex: 1, fontFamily: FONT[600], fontSize: 13, fontWeight: '600', color: colors.text },
+  pickerText: { flex: 1, fontFamily: FONT[600], fontSize: 14, color: colors.text },
   pickerPlaceholder: { color: colors.textSubtle, fontWeight: '400' },
 
 
-  error: { marginHorizontal: 14, paddingHorizontal: 10, borderRadius: 8, backgroundColor: colors.dangerLightBg },
-  submit: { marginTop: 8, marginHorizontal: 14, borderRadius: 9 },
-  submitContent: { paddingVertical: 5 },
-  submitLabel: { fontFamily: FONT[700], fontSize: 13, fontWeight: '700' },
+  seatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+  seatLabel: { fontFamily: FONT[600], color: colors.textSecondary, fontSize: 13 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 3, borderRadius: 999, backgroundColor: '#f3f7f5' },
+  stepBtn: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'white', borderWidth: 1, borderColor: '#d5e6de' },
+  stepBtnOff: { borderColor: '#edf3f1', backgroundColor: '#f7faf9' },
+  stepValue: { fontFamily: FONT[700], minWidth: 26, textAlign: 'center', fontSize: 15, color: colors.textDark },
+  priceBox: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 12, backgroundColor: colors.surfaceMuted },
+  priceInput: { flex: 1, paddingVertical: 12, fontFamily: FONT[700], fontSize: 16, color: colors.text },
+  priceUnit: { fontSize: 13, color: colors.textSubtle },
+
+  error: { marginBottom: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#f2cccc', backgroundColor: colors.dangerLightBg, color: colors.danger, fontSize: 13 },
+  submit: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4, paddingVertical: 14, borderRadius: 14, backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  submitLabel: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
 });

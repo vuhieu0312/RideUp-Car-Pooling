@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DeviceEventEmitter, FlatList, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { DeviceEventEmitter, FlatList, Linking, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -213,7 +213,6 @@ export default function BookingsScreen({ navigation, route }) {
           <MaterialCommunityIcons name="arrow-left" size={18} color={colors.primaryAccent} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>RIDEUP</Text>
           <Text style={styles.title}>Danh sách yêu cầu đặt chỗ</Text>
         </View>
         <TouchableOpacity onPress={() => { setRefreshing(true); load(); }} style={styles.refreshBtn}>
@@ -338,8 +337,8 @@ export default function BookingsScreen({ navigation, route }) {
               <View style={styles.cardHead}>
                 <View style={styles.bookingSummary}>
                   <Text style={styles.code}>Mã: <Text style={{ fontWeight: '700' }}>{b.bookingCode}</Text></Text>
-                  <IconText name="bus" size={14} textStyle={styles.muted}>Khởi hành: {fmtTime(b.tripDeparture)}</IconText>
-                  <IconText name={payMeta.icon} size={14} textStyle={styles.muted}>{payMeta.label}{isCash ? ' · Tiền mặt' : ''}</IconText>
+                  <Text style={styles.muted}>Khởi hành: {fmtTime(b.tripDeparture)}</Text>
+                  <Text style={styles.muted}>{payMeta.label}{isCash ? ' · Tiền mặt' : ''}</Text>
                 </View>
                 <View style={[styles.badge, { backgroundColor: meta.bg }]}>
                   {!!meta.icon && <MaterialCommunityIcons name={meta.icon} size={12} color={meta.fg} />}
@@ -355,23 +354,36 @@ export default function BookingsScreen({ navigation, route }) {
                 <View style={styles.metric}><Text style={styles.metricLabel}>Tổng</Text><Text style={[styles.metricValue, { color: colors.success }]}>{fmtMoney(b.totalAmount)}</Text></View>
               </View>
 
+              {!!b.customerPhone && (
+                <View style={styles.phoneRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.phoneLabel}>Số điện thoại khách</Text>
+                    <Text style={styles.phoneNumber}>{b.customerPhone}</Text>
+                  </View>
+                  <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL(`tel:${b.customerPhone}`)}>
+                    <MaterialCommunityIcons name="phone" size={15} color="#fff" />
+                    <Text style={styles.callBtnText}>Gọi</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
               {!!b.pickupWardName && (
                 <IconText name="map-marker-outline" size={14} textStyle={styles.muted}>Phường/xã đón: {[b.pickupWardName, b.tripStartProvince].filter(Boolean).join(', ')}</IconText>
               )}
               {!!b.pickupAddressText && (
-                <IconText name="home-map-marker" size={14} textStyle={styles.muted}>Địa chỉ đón chi tiết: {b.pickupAddressText}</IconText>
+                <Text style={styles.muted}>Địa chỉ đón chi tiết: {b.pickupAddressText}</Text>
               )}
               {!!b.dropoffWardName && (
                 <IconText name="flag-outline" size={14} textStyle={styles.muted}>Phường/xã trả: {[b.dropoffWardName, b.tripEndProvince].filter(Boolean).join(', ')}</IconText>
               )}
               {!!b.dropoffAddressText && (
-                <IconText name="home-map-marker" size={14} textStyle={styles.muted}>Địa chỉ trả chi tiết: {b.dropoffAddressText}</IconText>
+                <Text style={styles.muted}>Địa chỉ trả chi tiết: {b.dropoffAddressText}</Text>
               )}
               <BookingMap
                 pickup={hasPoint(b.pickupLat, b.pickupLng) ? { lat: Number(b.pickupLat), lng: Number(b.pickupLng) } : null}
                 dropoff={hasPoint(b.dropoffLat, b.dropoffLng) ? { lat: Number(b.dropoffLat), lng: Number(b.dropoffLng) } : null}
               />
-              {!!b.note && <IconText name="note-edit-outline" size={13} textStyle={styles.note}>{b.note}</IconText>}
+              {!!b.note && <Text style={styles.note}>{b.note}</Text>}
               {b.driverReviewRating != null && (
                 <View style={styles.reviewCard}>
                   <Text style={styles.reviewLabel}>Đánh giá của khách</Text>
@@ -433,7 +445,7 @@ export default function BookingsScreen({ navigation, route }) {
                   <>
                     {isCash && b.paymentStatus !== 'PAID' && b.tripStatus === 'STARTED' && (
                       <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => doConfirmCash(b)}>
-                        <IconText name="cash" size={14} center textStyle={styles.btnSecondaryText}>Đã nhận tiền</IconText>
+                        <Text style={styles.btnSecondaryText}>Đã nhận tiền</Text>
                       </TouchableOpacity>
                     )}
                     {/* Sau khi trip STARTED, booking tự động flip sang COMPLETED khi trip kết thúc. */}
@@ -470,6 +482,11 @@ function categoryLabel(category) {
 }
 
 const styles = StyleSheet.create({
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#f3faf6', borderWidth: 1, borderColor: '#dfece6' },
+  phoneLabel: { fontSize: 11, color: '#78908a' },
+  phoneNumber: { fontSize: 14, fontWeight: '700', color: '#17312c', marginTop: 1 },
+  callBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#0caf63' },
+  callBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   container: { flex: 1, backgroundColor: colors.bg },
   heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16 },
   kicker: { fontSize: 10, fontWeight: '800', color: colors.primaryAccent, letterSpacing: 1.5 },

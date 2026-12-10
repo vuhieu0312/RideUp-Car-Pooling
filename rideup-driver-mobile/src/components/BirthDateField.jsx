@@ -159,10 +159,10 @@ export default function BirthDateField({ value, onChange, placeholder = 'Chọn 
 const styles = StyleSheet.create({
   trigger: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    minHeight: 48, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.borderLight,
-    borderRadius: 8, backgroundColor: 'white',
+    minHeight: 50, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.borderLight,
+    borderRadius: 14, backgroundColor: colors.surfaceMuted,
   },
-  value: { fontSize: 14, color: colors.textDark },
+  value: { fontSize: 15, color: colors.textDark },
   placeholder: { fontSize: 14, color: '#71837d' },
 
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 20 },

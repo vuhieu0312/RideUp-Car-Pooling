@@ -13,7 +13,6 @@ import {
   startTrip,
 } from '../api/api';
 import { colors, FONT, shadow } from '../theme';
-import IconText from '../components/IconText';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../components/Typography';
 import { useDialog } from '../components/AppDialog';
@@ -171,7 +170,6 @@ export default function AllTripsScreen({ navigation }) {
     <View style={styles.container}>
       <View style={[styles.heading, { paddingTop: insets.top + 16 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>RIDEUP</Text>
           <Text style={styles.title}>Tất cả chuyến xe</Text>
         </View>
         <TouchableOpacity onPress={load} style={styles.refreshBtn}>
@@ -307,92 +305,116 @@ export default function AllTripsScreen({ navigation }) {
           const meta = STATUS_META[t.status] || { label: t.status, bg: '#e5e7eb', fg: '#374151' };
           const booked = Math.max(0, (t.seatTotal || 0) - (t.seatAvailable || 0));
           const revenue = (t.priceVnd || 0) * booked;
+          const canceled = t.status === 'CANCELED';
+          const viewBookings = (
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.actionSecondary]}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('Bookings', { tripId: t.id })}
+            >
+              <Text numberOfLines={1} style={styles.actionSecondaryText}>Xem yêu cầu đặt chỗ</Text>
+            </TouchableOpacity>
+          );
           return (
-            <View style={styles.card}>
-              <View style={styles.cardHead}>
-                <View style={styles.tripSummary}>
-                  <Text style={styles.tripRoute}>
-                    {provinceName(t.startProvinceId)} → {provinceName(t.endProvinceId)}
-                  </Text>
-                  <IconText name="clock-outline" size={14} textStyle={styles.tripTime}>{fmtTime(t.departureTime)}</IconText>
-                  <Text style={styles.stopLine} numberOfLines={1}>Đón: {stopNames(t, 'PICKUP')}</Text>
-                  <Text style={styles.stopLine} numberOfLines={1}>Trả: {stopNames(t, 'DROPOFF')}</Text>
-                  {!!t.note && <Text style={styles.stopLine} numberOfLines={2}>Ghi chú: {t.note}</Text>}
-                </View>
+            <View style={[styles.card, canceled && styles.cardMuted]}>
+              <View style={styles.cardTop}>
                 <View style={[styles.badge, { backgroundColor: meta.bg }]}>
                   <Text numberOfLines={1} style={[styles.badgeText, { color: meta.fg }]}>{meta.label}</Text>
                 </View>
+                <View style={styles.timeChip}>
+                  <MaterialCommunityIcons name="clock-outline" size={14} color={colors.primaryAccent} />
+                  <Text style={styles.timeChipText}>{fmtTime(t.departureTime)}</Text>
+                </View>
               </View>
 
-              <View style={styles.separator} />
+              <View style={styles.route}>
+                <View style={styles.rail}>
+                  <View style={[styles.dot, styles.dotFrom]} />
+                  <View style={styles.railLine} />
+                  <View style={[styles.dot, styles.dotTo]} />
+                </View>
+                <View style={styles.routeStops}>
+                  <View>
+                    <Text style={styles.tripRoute} numberOfLines={1}>{provinceName(t.startProvinceId)}</Text>
+                    <Text style={styles.stopLine} numberOfLines={1}>Đón: {stopNames(t, 'PICKUP')}</Text>
+                  </View>
+                  <View style={{ marginTop: 12 }}>
+                    <Text style={styles.tripRoute} numberOfLines={1}>{provinceName(t.endProvinceId)}</Text>
+                    <Text style={styles.stopLine} numberOfLines={1}>Trả: {stopNames(t, 'DROPOFF')}</Text>
+                  </View>
+                </View>
+              </View>
+
+              {!!t.note && (
+                <View style={styles.noteBox}>
+                  <Text style={styles.noteText} numberOfLines={2}>Ghi chú: {t.note}</Text>
+                </View>
+              )}
 
               <View style={styles.metrics}>
-                {t.status !== 'CANCELED' && (
-                  <View style={styles.metric}>
-                    <Text style={styles.metricLabel}>Ghế đã đặt</Text>
-                    <Text style={styles.metricValue}>{booked}/{t.seatTotal}</Text>
-                  </View>
+                {!canceled && (
+                  <>
+                    <View style={styles.metric}>
+                      <Text style={styles.metricLabel}>Ghế đã đặt</Text>
+                      <Text style={styles.metricValue}>{booked}/{t.seatTotal}</Text>
+                    </View>
+                    <View style={styles.metricDivider} />
+                  </>
                 )}
                 <View style={styles.metric}>
                   <Text style={styles.metricLabel}>Giá vé</Text>
                   <Text style={styles.metricValue}>{fmtMoney(t.priceVnd)}/ghế</Text>
                 </View>
-                {t.status !== 'CANCELED' && (
-                  <View style={styles.metric}>
-                    <Text style={styles.metricLabel}>Doanh thu</Text>
-                    <Text style={[styles.metricValue, { color: colors.success }]}>{fmtMoney(revenue)}</Text>
-                  </View>
+                {!canceled && (
+                  <>
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metric}>
+                      <Text style={styles.metricLabel}>Doanh thu</Text>
+                      <Text style={[styles.metricValue, { color: colors.success }]}>{fmtMoney(revenue)}</Text>
+                    </View>
+                  </>
                 )}
               </View>
 
-              <View style={styles.actions}>
-                {(t.status === 'OPEN' || t.status === 'FULL') && (
-                  <>
+              {(t.status === 'OPEN' || t.status === 'FULL') && (
+                <>
+                  <View style={styles.actions}>
                     <TouchableOpacity
                       style={[styles.actionBtn, styles.actionDanger]}
+                      activeOpacity={0.85}
                       onPress={() => doCancelTrip(t)}
                     >
-                      <IconText name="close-circle-outline" size={14} center textStyle={styles.actionDangerText}>Huỷ chuyến</IconText>
+                      <MaterialCommunityIcons name="close-circle-outline" size={15} color="#b91c1c" />
+                      <Text numberOfLines={1} style={styles.actionDangerText}>Huỷ chuyến</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, styles.actionSecondary]}
-                      onPress={() => navigation.navigate('Bookings', { tripId: t.id })}
-                    >
-                      <IconText name="format-list-bulleted" size={14} center textStyle={styles.actionSecondaryText}>Xem yêu cầu đặt chỗ</IconText>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, styles.actionPrimary]}
-                      onPress={() => doStartTrip(t)}
-                    >
-                      <IconText name="play" size={13} center textStyle={styles.actionPrimaryText}>Bắt đầu</IconText>
-                    </TouchableOpacity>
-                  </>
-                )}
-                {t.status === 'STARTED' && (
-                  <>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, styles.actionSecondary]}
-                      onPress={() => navigation.navigate('Bookings', { tripId: t.id })}
-                    >
-                      <IconText name="format-list-bulleted" size={14} center textStyle={styles.actionSecondaryText}>Xem yêu cầu đặt chỗ</IconText>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, styles.actionPrimary]}
-                      onPress={() => doCompleteTrip(t)}
-                    >
-                      <IconText name="check-circle-outline" size={14} center textStyle={styles.actionPrimaryText}>Kết thúc</IconText>
-                    </TouchableOpacity>
-                  </>
-                )}
-                {(t.status === 'COMPLETED' || t.status === 'CANCELED') && (
+                    {viewBookings}
+                  </View>
                   <TouchableOpacity
-                    style={[styles.actionBtn, styles.actionSecondary]}
-                    onPress={() => navigation.navigate('Bookings', { tripId: t.id })}
+                    style={[styles.actionBtn, styles.actionPrimary, styles.actionFull]}
+                    activeOpacity={0.85}
+                    onPress={() => doStartTrip(t)}
                   >
-                    <IconText name="format-list-bulleted" size={14} center textStyle={styles.actionSecondaryText}>Xem yêu cầu đặt chỗ</IconText>
+                    <MaterialCommunityIcons name="play" size={16} color="#fff" />
+                    <Text numberOfLines={1} style={styles.actionPrimaryText}>Bắt đầu</Text>
                   </TouchableOpacity>
-                )}
-              </View>
+                </>
+              )}
+              {t.status === 'STARTED' && (
+                <View style={styles.actions}>
+                  {viewBookings}
+                  <TouchableOpacity
+                    style={[styles.actionBtn, styles.actionPrimary]}
+                    activeOpacity={0.85}
+                    onPress={() => doCompleteTrip(t)}
+                  >
+                    <MaterialCommunityIcons name="flag-checkered" size={15} color="#fff" />
+                    <Text numberOfLines={1} style={styles.actionPrimaryText}>Kết thúc</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+              {(t.status === 'COMPLETED' || canceled) && (
+                <View style={styles.actions}>{viewBookings}</View>
+              )}
             </View>
           );
         }}
@@ -441,9 +463,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: 'white',
   },
-  filterActive: { borderColor: colors.primaryAccent, backgroundColor: colors.primaryLight },
+  filterActive: { borderColor: colors.primary, backgroundColor: colors.primary },
   filterText: { fontFamily: FONT[600], fontSize: 12, lineHeight: 18, color: colors.textMuted, fontWeight: '500' },
-  filterTextActive: { color: colors.primaryAccent, fontWeight: '500' },
+  filterTextActive: { color: '#fff', fontWeight: '700' },
   filterCount: { fontSize: 11, lineHeight: 18, fontWeight: '500' },
 
   listContent: { padding: 14, paddingBottom: 28 },
@@ -453,16 +475,30 @@ const styles = StyleSheet.create({
   primaryBtn: { marginTop: 14, paddingVertical: 12, paddingHorizontal: 22, borderRadius: 12, backgroundColor: colors.primary, alignSelf: 'center' },
   primaryBtnText: { color: 'white', fontSize: 14, fontWeight: '700' },
 
-  actions: { flexDirection: 'row', gap: 10, marginTop: 12, justifyContent: 'flex-end', flexWrap: 'wrap' },
-  actionBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 6, borderWidth: 1, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  actionPrimary: { borderColor: colors.primary },
-  actionPrimaryText: { color: colors.primary, fontSize: 14 },
-  actionSecondary: { borderColor: '#d1d5db' },
-  actionSecondaryText: { color: colors.textDark, fontSize: 14 },
-  actionDanger: { borderColor: '#d1d5db' },
-  actionDangerText: { color: colors.textDark, fontSize: 14 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  actionBtn: { flex: 1, flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  actionFull: { marginTop: 8, flex: 0 },
+  actionPrimary: { borderColor: colors.primary, backgroundColor: colors.primary, ...shadow(3, 0.22, 8, colors.primary) },
+  actionPrimaryText: { color: '#fff', fontSize: 13, fontFamily: FONT[700] },
+  actionSecondary: { borderColor: '#cfe6da', backgroundColor: colors.primaryFaintest },
+  actionSecondaryText: { color: colors.primaryAccent, fontSize: 13, fontFamily: FONT[600] },
+  actionDanger: { flex: 0, paddingHorizontal: 14, borderColor: '#fecaca', backgroundColor: '#fff5f5' },
+  actionDangerText: { color: '#b91c1c', fontSize: 13, fontFamily: FONT[600] },
 
-  card: { marginBottom: 12, padding: 16, borderWidth: 1, borderColor: '#e3ece8', borderRadius: 18, backgroundColor: 'white', ...shadow(2, 0.07, 7) },
+  card: { marginBottom: 14, padding: 16, borderWidth: 1, borderColor: '#e3ece8', borderRadius: 18, backgroundColor: 'white', ...shadow(4, 0.08, 12) },
+  cardMuted: { backgroundColor: '#fcfdfc' },
+  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  timeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#f3f7f5' },
+  timeChipText: { fontFamily: FONT[600], fontSize: 13, color: colors.textDark },
+  route: { flexDirection: 'row' },
+  rail: { width: 14, alignItems: 'center', paddingTop: 5, paddingBottom: 22 },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: 'white' },
+  dotFrom: { borderColor: colors.primary },
+  dotTo: { borderColor: '#e8590c' },
+  railLine: { flex: 1, width: 2, marginVertical: 3, backgroundColor: '#dfece6' },
+  routeStops: { flex: 1, marginLeft: 10, minWidth: 0 },
+  noteBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 12, padding: 10, borderRadius: 10, backgroundColor: '#f7faf9' },
+  noteText: { flex: 1, fontSize: 13, color: colors.textDark },
   complaintCard: { marginBottom: 12, padding: 16, borderWidth: 1, borderColor: '#e3ece8', borderRadius: 18, backgroundColor: 'white', ...shadow(2, 0.07, 7) },
   complaintCardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   complaintTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.textDark },
@@ -473,13 +509,14 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   tripSummary: { flex: 1, minWidth: 0 },
   tripRoute: { fontFamily: FONT[800], fontSize: 16, fontWeight: '700', color: colors.textDark },
-  stopLine: { fontSize: 13, color: colors.textDark, marginTop: 4 },
+  stopLine: { fontSize: 13, color: colors.textSubtle, marginTop: 2 },
   tripTime: { fontSize: 13, color: colors.textSubtle, marginTop: 6 },
   badge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, alignSelf: 'flex-start', flexShrink: 0 },
   badgeText: { fontFamily: FONT[700], fontSize: 12, fontWeight: '700', textAlign: 'right' },
   separator: { height: 1, backgroundColor: colors.border, marginVertical: 12 },
-  metrics: { flexDirection: 'row', gap: 12 },
+  metrics: { flexDirection: 'row', alignItems: 'center', marginTop: 14, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#f5f9f7' },
   metric: { flex: 1 },
+  metricDivider: { width: 1, alignSelf: 'stretch', marginHorizontal: 10, backgroundColor: '#e1ebe7' },
   metricLabel: { fontSize: 12, color: colors.textSubtle, marginBottom: 3 },
   metricValue: { fontFamily: FONT[800], fontSize: 14, fontWeight: '700' },
 });

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, HelperText, IconButton } from 'react-native-paper';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { registerVehicle, resubmitVehicle } from '../api/api';
-import IconText from '../components/IconText';
+import { Text } from '../components/Typography';
 import VehicleFormFields from '../components/VehicleFormFields';
-import { colors } from '../theme';
+import { colors, FONT, shadow } from '../theme';
 import { validateVehicle, vehiclePayload, vehicleToForm } from '../utils/driverForm';
 
 export default function VehicleRegisterScreen({ navigation, route }) {
@@ -42,34 +42,41 @@ export default function VehicleRegisterScreen({ navigation, route }) {
   const title = editing ? 'Sửa và gửi lại phương tiện' : changing ? 'Đổi xe' : 'Đăng ký phương tiện';
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#f9fafb' }}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 4 }]}>
-        <IconButton icon="arrow-left" onPress={() => navigation.goBack()} />
+    <View style={styles.container}>
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
+        </TouchableOpacity>
+        <Text style={styles.title} numberOfLines={1}>{title}</Text>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
-        <IconText name="car-outline" size={24} variant="headlineSmall" textStyle={{ fontWeight: '700' }}>{title}</IconText>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 32 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!!editing?.rejectionReason && (
-          <HelperText type="error" visible>Lý do bị từ chối: {editing.rejectionReason}</HelperText>
+          <View style={[styles.notice, styles.noticeRed]}>
+            <Text style={[styles.noticeText, { color: '#991b1b' }]}>Lý do bị từ chối: {editing.rejectionReason}</Text>
+          </View>
         )}
-        <HelperText type="info" visible>
-          {changing && !editing
-            ? 'Xe hiện tại vẫn dùng bình thường cho tới khi admin duyệt xe mới. Lúc duyệt, xe cũ không được còn chuyến chưa hoàn thành.'
-            : 'Sau khi gửi, admin sẽ duyệt. Bạn tạo được chuyến khi xe đã được duyệt.'}
-        </HelperText>
+        <View style={styles.notice}>
+          <Text style={styles.noticeText}>
+            {changing && !editing
+              ? 'Xe hiện tại vẫn dùng bình thường cho tới khi admin duyệt xe mới. Lúc duyệt, xe cũ không được còn chuyến chưa hoàn thành.'
+              : 'Sau khi gửi, admin sẽ duyệt. Bạn tạo được chuyến khi xe đã được duyệt.'}
+          </Text>
+        </View>
 
-        <Card>
-          <Card.Content>
-            <VehicleFormFields form={form} setField={setField} files={files} setFile={setFile} existing={editing} />
-          </Card.Content>
-        </Card>
+        <View style={styles.card}>
+          <VehicleFormFields form={form} setField={setField} files={files} setFile={setFile} existing={editing} />
+        </View>
 
-        {!!error && <HelperText type="error" visible>{error}</HelperText>}
+        {!!error && <Text style={styles.error}>{error}</Text>}
 
         <View style={styles.actions}>
-          <Button mode="outlined" onPress={() => navigation.goBack()} disabled={loading}>Huỷ</Button>
-          <Button mode="contained" onPress={submit} loading={loading} disabled={loading} buttonColor={colors.primary}>
-            {editing ? 'Gửi lại' : 'Gửi duyệt'}
-          </Button>
+          <TouchableOpacity style={styles.cancelBtn} onPress={() => navigation.goBack()} disabled={loading}>
+            <Text style={styles.cancelText}>Huỷ</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.submitBtn, loading && { opacity: 0.7 }]} activeOpacity={0.85} onPress={submit} disabled={loading}>
+            {loading && <ActivityIndicator size="small" color="#fff" />}
+            <Text style={styles.submitText}>{editing ? 'Gửi lại' : 'Gửi duyệt'}</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </View>
@@ -77,6 +84,18 @@ export default function VehicleRegisterScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', alignItems: 'center' },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 16, marginBottom: 24 },
+  container: { flex: 1, backgroundColor: colors.bg },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
+  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  notice: { padding: 12, marginBottom: 12, borderRadius: 14, backgroundColor: colors.primaryFaintest },
+  noticeRed: { backgroundColor: '#fee2e2' },
+  noticeText: { fontSize: 13, lineHeight: 19, color: colors.textDark },
+  card: { padding: 16, borderRadius: 16, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },
+  error: { marginTop: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#f2cccc', backgroundColor: colors.dangerLightBg, color: colors.danger, fontSize: 13 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  cancelBtn: { paddingVertical: 13, paddingHorizontal: 22, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
+  cancelText: { fontFamily: FONT[700], fontSize: 15, color: colors.text },
+  submitBtn: { flex: 1, flexDirection: 'row', gap: 8, paddingVertical: 13, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  submitText: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
 });

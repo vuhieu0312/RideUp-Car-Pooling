@@ -91,7 +91,7 @@ public class PaymentService {
                 .putMetadata("bookingCode", booking.getBookingCode())
                 .putMetadata("customerId", booking.getCustomer().getId())
                 .build();
-            // idempotency key theo paymentId, client retry sẽ không tạo PI mới
+            // idempotency key theo paymentId, client retry sẽ không tạo PaymentIntent mới
             RequestOptions options = RequestOptions.builder()
                 .setIdempotencyKey("pi-create-" + payment.getId())
                 .build();
@@ -108,7 +108,7 @@ public class PaymentService {
         }
     }
 
-    // payment phải thuộc booking của khách hàng này, không thì trả 404 để không lộ thông tin
+    // payment phải thuộc booking của khách hàng này
     private Payment requireOwnPayment(String paymentId, String userId) {
         Payment payment = paymentRepository.findById(paymentId)
             .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
@@ -157,7 +157,7 @@ public class PaymentService {
                     paymentId, transactionId, intent.getStatus());
                 throw new AppException(ErrorCode.PAYMENT_STATUS_INVALID);
             }
-            // PI phải đúng cái đã tạo cho payment này và đủ tiền
+            // PaymentIntent phải đúng cái đã tạo cho payment này và đủ tiền
             boolean sameIntent = payment.getTransactionId() == null
                 || payment.getTransactionId().equals(transactionId);
             boolean samePayment = paymentId.equals(intent.getMetadata().get("paymentId"));

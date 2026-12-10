@@ -56,12 +56,12 @@ export const colors = {
 };
 
 export const FONT = {
-  400: 'Inter_400Regular',
-  500: 'Inter_500Medium',
-  600: 'Inter_600SemiBold',
-  700: 'Inter_700Bold',
-  800: 'Inter_800ExtraBold',
-  900: 'Inter_900Black',
+  400: 'BeVietnamPro_400Regular',
+  500: 'BeVietnamPro_500Medium',
+  600: 'BeVietnamPro_600SemiBold',
+  700: 'BeVietnamPro_700Bold',
+  800: 'BeVietnamPro_800ExtraBold',
+  900: 'BeVietnamPro_900Black',
 };
 
 export const fontSize = {
