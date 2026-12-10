@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Button, Card, IconButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deactivateVehicle, listMyVehicles, reuseVehicle } from '../api/api';
 import { useDialog } from '../components/AppDialog';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
-import IconText from '../components/IconText';
 import { Text } from '../components/Typography';
-import { FONT } from '../theme';
+import { colors, FONT, shadow } from '../theme';
 import { formatDate, VEHICLE_STATUS, vehicleTypeLabel } from '../utils/driverForm';
 
 export default function VehicleListScreen({ navigation }) {
@@ -55,9 +53,9 @@ export default function VehicleListScreen({ navigation }) {
 
   function stopUsing(v) {
     runAction({
-      title: 'Ngừng dùng xe',
-      message: `Ngừng dùng xe ${v.plateNumber}? Bạn sẽ không tạo được chuyến mới cho tới khi có xe khác được duyệt.`,
-      confirmText: 'Ngừng dùng',
+      title: 'Ngừng sử dụng xe',
+      message: `Ngừng sử dụng xe ${v.plateNumber}? Bạn sẽ không tạo được chuyến mới cho tới khi có xe khác được duyệt.`,
+      confirmText: 'Ngừng sử dụng',
       cancelText: 'Huỷ',
     }, () => deactivateVehicle(v.id));
   }
@@ -76,43 +74,48 @@ export default function VehicleListScreen({ navigation }) {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#f9fafb' }}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 4 }]}>
-        <IconButton icon="arrow-left" onPress={() => navigation.goBack()} />
-        <IconText name="car-outline" size={20} variant="titleMedium" style={{ flex: 1 }} textStyle={{ fontWeight: '700' }}>Phương tiện của tôi</IconText>
-        <Button icon="swap-horizontal" compact onPress={changeVehicle}>{vehicles.length ? 'Đổi xe' : 'Thêm xe'}</Button>
-      </View>
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+        <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={styles.title} numberOfLines={1}>Phương tiện của tôi</Text>
+          <TouchableOpacity style={styles.changeBtn} activeOpacity={0.85} onPress={changeVehicle}>
+            <Text style={styles.changeText}>{vehicles.length ? 'Đổi xe' : 'Thêm xe'}</Text>
+          </TouchableOpacity>
+        </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
-        {!!msg && <Text style={styles.msg}>{msg}</Text>}
-        {!loading && vehicles.length > 0 && !hasActive && (
-          <View style={[styles.box, { backgroundColor: '#fef3c7' }]}>
-            <Text style={{ color: '#92400e' }}>Bạn chưa có xe đang dùng nên chưa tạo được chuyến. Hãy đổi xe hoặc chờ admin duyệt.</Text>
-          </View>
-        )}
+        <View style={styles.body}>
+          {!!msg && (
+            <View style={[styles.notice, styles.noticeGreen]}>
+              <Text style={[styles.noticeText, { color: '#166534' }]}>{msg}</Text>
+            </View>
+          )}
+          {!loading && vehicles.length > 0 && !hasActive && (
+            <View style={[styles.notice, styles.noticeAmber]}>
+              <Text style={[styles.noticeText, { color: '#92400e' }]}>Bạn chưa có xe đang dùng nên chưa tạo được chuyến. Hãy đổi xe hoặc chờ admin duyệt.</Text>
+            </View>
+          )}
 
-        {loading ? (
-          <Text style={{ textAlign: 'center', padding: 24 }}>Đang tải...</Text>
-        ) : vehicles.length === 0 ? (
-          <Card><Card.Content>
-            <Text style={{ textAlign: 'center' }}>Bạn chưa đăng ký phương tiện nào.</Text>
-            <Button mode="contained" onPress={changeVehicle} style={{ marginTop: 12 }}>Đăng ký xe ngay</Button>
-          </Card.Content></Card>
-        ) : vehicles.map((v) => {
-          const st = VEHICLE_STATUS[v.status] || VEHICLE_STATUS.PENDING;
-          return (
-            <Card key={v.id} style={{ marginBottom: 8 }}>
-              <Card.Content>
-                <View style={styles.rowBetween}>
-                  <View style={{ flex: 1 }}>
-                    <IconText name="car-outline" size={16} color="#374151" textStyle={{ fontWeight: '700' }}>{v.plateNumber}</IconText>
-                    <Text variant="bodySmall" style={styles.meta}>
-                      {[v.vehicleBrand, v.vehicleModel, v.vehicleYear && `(${v.vehicleYear})`].filter(Boolean).join(' ') || '—'}
-                    </Text>
-                    <Text variant="bodySmall" style={styles.meta}>
-                      {[v.vehicleColor, `${v.seatCapacity} chỗ`, vehicleTypeLabel(v.vehicleType)].filter(Boolean).join(' · ')}
-                    </Text>
-                    <Text variant="bodySmall" style={styles.meta}>Hạn đăng kiểm: {formatDate(v.registrationExpiryDate)}</Text>
+          {loading ? (
+            <View style={styles.card}><Text style={styles.loading}>Đang tải...</Text></View>
+          ) : vehicles.length === 0 ? (
+            <View style={[styles.card, { alignItems: 'center', paddingVertical: 28 }]}>
+              <Text style={styles.emptyText}>Bạn chưa đăng ký phương tiện nào.</Text>
+              <TouchableOpacity style={[styles.actionBtn, styles.actionPrimary, { alignSelf: 'stretch', marginTop: 14 }]} onPress={changeVehicle}>
+                <Text style={styles.actionPrimaryText}>Đăng ký xe ngay</Text>
+              </TouchableOpacity>
+            </View>
+          ) : vehicles.map((v) => {
+            const st = VEHICLE_STATUS[v.status] || VEHICLE_STATUS.PENDING;
+            const title = [v.vehicleBrand, v.vehicleModel, v.vehicleYear && `(${v.vehicleYear})`].filter(Boolean).join(' ') || '—';
+            return (
+              <View key={v.id} style={[styles.card, v.status === 'ACTIVE' && styles.cardActive]}>
+                <View style={styles.cardHead}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.plate}>{v.plateNumber}</Text>
+                    <Text style={styles.model} numberOfLines={1}>{title}</Text>
                   </View>
                   <View style={[styles.badge, { backgroundColor: st.color + '1A' }]}>
                     <MaterialCommunityIcons name={st.icon} size={12} color={st.color} />
@@ -120,51 +123,85 @@ export default function VehicleListScreen({ navigation }) {
                   </View>
                 </View>
 
+                <Text style={styles.detail}>
+                  {[v.vehicleColor, vehicleTypeLabel(v.vehicleType) || `${v.seatCapacity} chỗ`].filter(Boolean).join(' · ')}
+                </Text>
+                <Text style={styles.detail}>Hạn đăng kiểm: <Text style={styles.expiryValue}>{formatDate(v.registrationExpiryDate)}</Text></Text>
+
                 {v.status === 'ACTIVE' && (
-                  <View style={[styles.box, { backgroundColor: '#dcfce7' }]}>
-                    <IconText name="check-circle-outline" size={16} color="#166534" textStyle={{ color: '#166534' }}>Xe đang dùng để tạo chuyến.</IconText>
-                    <Button mode="outlined" icon="pause-circle-outline" textColor="#6b7280" style={{ marginTop: 8 }} onPress={() => stopUsing(v)}>
-                      Ngừng dùng (xe hỏng)
-                    </Button>
+                  <View style={[styles.box, { backgroundColor: '#ecfdf3' }]}>
+                    <Text style={[styles.boxText, { color: '#166534' }]}>Xe đang dùng để tạo chuyến.</Text>
+                    <TouchableOpacity style={[styles.actionBtn, styles.actionGhost]} onPress={() => stopUsing(v)}>
+                      <Text style={styles.actionGhostText}>Ngừng sử dụng</Text>
+                    </TouchableOpacity>
                   </View>
                 )}
                 {v.status === 'PENDING' && (
                   <View style={[styles.box, { backgroundColor: '#fef3c7' }]}>
-                    <Text style={{ color: '#92400e' }}>Đang chờ admin duyệt. Sau khi duyệt, xe này sẽ thay xe đang dùng.</Text>
+                    <Text style={[styles.boxText, { color: '#92400e' }]}>Đang chờ admin duyệt. Sau khi duyệt, xe này sẽ thay xe đang dùng.</Text>
                   </View>
                 )}
                 {v.status === 'REJECTED' && (
                   <View style={[styles.box, { backgroundColor: '#fee2e2' }]}>
-                    <Text style={{ color: '#991b1b' }}>Lý do từ chối: {v.rejectionReason || 'Không có'}</Text>
-                    <Button mode="contained" icon="pencil-outline" style={{ marginTop: 8 }}
-                      onPress={() => navigation.navigate('VehicleRegister', { vehicle: v })}>
-                      Sửa và gửi lại
-                    </Button>
+                    <Text style={[styles.boxText, { color: '#991b1b' }]}>Lý do từ chối: {v.rejectionReason || 'Không có'}</Text>
+                    <TouchableOpacity style={[styles.actionBtn, styles.actionPrimary]} onPress={() => navigation.navigate('VehicleRegister', { vehicle: v })}>
+                      <Text style={styles.actionPrimaryText}>Sửa và gửi lại</Text>
+                    </TouchableOpacity>
                   </View>
                 )}
                 {v.status === 'INACTIVE' && (
                   <View style={[styles.box, { backgroundColor: '#f3f4f6' }]}>
-                    <Text style={{ color: '#374151' }}>Xe đã ngừng dùng. Các chuyến cũ của xe vẫn được giữ nguyên.</Text>
-                    <Button mode="outlined" icon="restore" style={{ marginTop: 8 }} onPress={() => reuse(v)}>
-                      Dùng lại xe này
-                    </Button>
+                    <Text style={[styles.boxText, { color: '#374151' }]}>Xe đã ngừng dùng. Các chuyến cũ của xe vẫn được giữ nguyên.</Text>
+                    <TouchableOpacity style={[styles.actionBtn, styles.actionOutline]} onPress={() => reuse(v)}>
+                      <Text style={styles.actionOutlineText}>Dùng lại xe này</Text>
+                    </TouchableOpacity>
                   </View>
                 )}
-              </Card.Content>
-            </Card>
-          );
-        })}
+              </View>
+            );
+          })}
+        </View>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingRight: 8 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  meta: { color: '#6b7280' },
-  box: { padding: 10, borderRadius: 6, marginTop: 8 },
-  msg: { color: '#166534', marginBottom: 8 },
-  badge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, marginLeft: 8 },
-  badgeText: { fontSize: 11, marginLeft: 4, fontFamily: FONT[600] },
+  container: { flex: 1, backgroundColor: colors.bg },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
+  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  changeBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.primaryFaintest },
+  changeText: { fontFamily: FONT[700], fontSize: 13, color: colors.primaryAccent },
+
+  body: { paddingHorizontal: 14, marginTop: 4 },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, marginBottom: 10, borderRadius: 14, ...shadow(2, 0.06, 8) },
+  noticeGreen: { backgroundColor: '#ecfdf3' },
+  noticeAmber: { backgroundColor: '#fef3c7' },
+  noticeText: { flex: 1, fontSize: 13, lineHeight: 19 },
+
+  card: { padding: 16, marginBottom: 12, borderRadius: 18, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(4, 0.08, 14) },
+  cardActive: { borderColor: '#bfe8d1' },
+  loading: { textAlign: 'center', padding: 12, color: colors.textSubtle },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryFaintest, alignItems: 'center', justifyContent: 'center' },
+  emptyText: { marginTop: 12, fontSize: 14, color: colors.textSubtle },
+
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 4 },
+  plate: { fontFamily: FONT[800], fontSize: 18, color: colors.text, letterSpacing: 0.5 },
+  model: { fontSize: 13, color: colors.textSubtle, marginTop: 2 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  badgeText: { fontSize: 11, fontFamily: FONT[700] },
+
+  detail: { fontSize: 13, color: colors.textSubtle, marginTop: 6 },
+  expiryValue: { fontFamily: FONT[700], color: colors.textDark },
+
+  box: { padding: 12, borderRadius: 14, marginTop: 14 },
+  boxText: { fontSize: 13, lineHeight: 19 },
+  actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10, paddingVertical: 9, borderRadius: 12 },
+  actionPrimary: { backgroundColor: colors.primary },
+  actionPrimaryText: { fontFamily: FONT[700], fontSize: 14, color: 'white' },
+  actionGhost: { backgroundColor: 'white', borderWidth: 1, borderColor: '#d1e7dc' },
+  actionGhostText: { fontFamily: FONT[600], fontSize: 14, color: '#6b7280' },
+  actionOutline: { backgroundColor: 'white', borderWidth: 1, borderColor: '#bfe8d1' },
+  actionOutlineText: { fontFamily: FONT[700], fontSize: 14, color: colors.primaryAccent },
 });

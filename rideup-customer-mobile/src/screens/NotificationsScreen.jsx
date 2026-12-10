@@ -108,16 +108,20 @@ export default function NotificationsScreen({ navigation }) {
   function renderItem({ item }) {
     const st = TYPE_STYLE[item.type] || INFO;
     return (
-      <TouchableOpacity activeOpacity={0.7} onPress={() => open(item)} style={[styles.card, !item.read && styles.cardUnread]}>
+      <TouchableOpacity activeOpacity={0.75} onPress={() => open(item)} style={[styles.card, !item.read && styles.cardUnread]}>
         <View style={[styles.iconWrap, { backgroundColor: st.color + '1A' }]}>
           <MaterialCommunityIcons name={st.icon} size={20} color={st.color} />
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.title, !item.read && { fontFamily: FONT[700] }]} numberOfLines={2}>{item.title}</Text>
-          <Text style={styles.message} numberOfLines={4}>{item.message}</Text>
-          <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, !item.read && styles.titleUnread]} numberOfLines={2}>{item.title}</Text>
+            <View style={styles.timeWrap}>
+              {!item.read && <View style={styles.dot} />}
+              <Text style={[styles.time, !item.read && styles.timeUnread]}>{timeAgo(item.createdAt)}</Text>
+            </View>
+          </View>
+          <Text style={[styles.message, item.read && styles.messageRead]} numberOfLines={4}>{item.message}</Text>
         </View>
-        {!item.read && <View style={styles.dot} />}
       </TouchableOpacity>
     );
   }
@@ -125,9 +129,15 @@ export default function NotificationsScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Text style={styles.headerTitle}>Thông báo</Text>
-        <TouchableOpacity onPress={readAll} disabled={unread === 0}>
-          <Text style={[styles.readAll, unread === 0 && { opacity: 0.4 }]}>Đọc tất cả</Text>
+        <View style={styles.headerLeft}>
+          <Text style={styles.headerTitle}>Thông báo</Text>
+          {unread > 0 && (
+            <View style={styles.countPill}><Text style={styles.countText}>{unread}</Text></View>
+          )}
+        </View>
+        <TouchableOpacity onPress={readAll} disabled={unread === 0} style={[styles.readAllBtn, unread === 0 && { opacity: 0.4 }]}>
+          <MaterialCommunityIcons name="check-all" size={16} color={colors.primaryAccent} />
+          <Text style={styles.readAll}>Đọc tất cả</Text>
         </TouchableOpacity>
       </View>
 
@@ -135,11 +145,13 @@ export default function NotificationsScreen({ navigation }) {
         data={items}
         keyExtractor={(x) => x.id}
         renderItem={renderItem}
-        contentContainerStyle={{ padding: 14, paddingBottom: 24, flexGrow: 1 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 28, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
         ListEmptyComponent={loading ? null : (
           <View style={styles.empty}>
-            <MaterialCommunityIcons name="bell-sleep-outline" size={44} color={colors.textMuted} />
+            <View style={styles.emptyIcon}>
+              <MaterialCommunityIcons name="bell-sleep-outline" size={34} color={colors.primaryAccent} />
+            </View>
             <Text style={styles.emptyText}>Chưa có thông báo nào</Text>
           </View>
         )}
@@ -152,21 +164,34 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingBottom: 12, backgroundColor: 'white',
+    paddingHorizontal: 16, paddingBottom: 14, backgroundColor: 'white',
     borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-  headerTitle: { fontFamily: FONT[700], fontSize: 18, color: colors.text },
-  readAll: { fontFamily: FONT[600], fontSize: 13, color: colors.primaryAccent },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerTitle: { fontFamily: FONT[800], fontSize: 22, color: colors.text },
+  countPill: { minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  countText: { fontFamily: FONT[700], fontSize: 12, color: 'white' },
+  readAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.primaryFaintest },
+  readAll: { fontFamily: FONT[700], fontSize: 13, color: colors.primaryAccent },
+
   card: {
-    flexDirection: 'row', alignItems: 'flex-start', backgroundColor: 'white',
-    borderRadius: 12, padding: 12, marginBottom: 10, ...shadow(1, 0.06, 6),
+    flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: 'white',
+    borderRadius: 16, padding: 14, marginBottom: 10, overflow: 'hidden',
+    borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8),
   },
-  cardUnread: { backgroundColor: '#f3fbf7' },
-  iconWrap: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  title: { fontFamily: FONT[600], fontSize: 14, color: colors.text },
-  message: { fontFamily: FONT[400], fontSize: 12.5, color: colors.textSecondary, marginTop: 3, lineHeight: 18 },
-  time: { fontFamily: FONT[400], fontSize: 11, color: colors.textMuted, marginTop: 6 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.primary, marginLeft: 8, marginTop: 4 },
+  cardUnread: { borderColor: '#d5ede1', ...shadow(4, 0.08, 12) },
+  iconWrap: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  title: { flex: 1, fontFamily: FONT[600], fontSize: 15, color: colors.textDark },
+  titleUnread: { fontFamily: FONT[700], color: colors.text },
+  timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  time: { fontFamily: FONT[500], fontSize: 11, color: colors.textMuted },
+  timeUnread: { fontFamily: FONT[700], color: colors.primaryAccent },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  message: { fontFamily: FONT[400], fontSize: 13, color: colors.textSecondary, marginTop: 4, lineHeight: 19 },
+  messageRead: { color: colors.textMuted },
+
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
-  emptyText: { fontFamily: FONT[500], marginTop: 10, color: colors.textMuted },
+  emptyIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primaryFaintest, alignItems: 'center', justifyContent: 'center' },
+  emptyText: { fontFamily: FONT[600], fontSize: 14, marginTop: 12, color: colors.textMuted },
 });

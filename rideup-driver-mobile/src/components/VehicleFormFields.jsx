@@ -1,10 +1,18 @@
-import { StyleSheet, View } from 'react-native';
-import { SegmentedButtons, TextInput } from 'react-native-paper';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { colors, FONT } from '../theme';
 import { seatsForType, VEHICLE_TYPES } from '../utils/driverForm';
 import DateField from './DateField';
 import ImagePickField from './ImagePickField';
-import { Text } from './Typography';
+import { Text, TextInput } from './Typography';
+
+function Field({ label, style, ...inputProps }) {
+  return (
+    <View style={[styles.field, style]}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput placeholderTextColor="#a4b2ae" style={styles.input} {...inputProps} />
+    </View>
+  );
+}
 
 export default function VehicleFormFields({ form, setField, files, setFile, existing }) {
   function changeType(value) {
@@ -15,45 +23,42 @@ export default function VehicleFormFields({ form, setField, files, setFile, exis
 
   return (
     <View>
-      <TextInput
-        mode="outlined"
+      <Field
         label="Biển số xe *"
         value={form.plateNumber}
         onChangeText={(v) => setField('plateNumber', v.toUpperCase())}
         autoCapitalize="characters"
         placeholder="VD: 29A-12345"
-        style={styles.input}
       />
 
       <Text style={styles.label}>Loại xe *</Text>
-      <SegmentedButtons
-        value={form.vehicleType}
-        onValueChange={changeType}
-        buttons={VEHICLE_TYPES.map((t) => ({ value: t.value, label: t.short }))}
-        style={styles.input}
-        theme={{ colors: { secondaryContainer: colors.primaryFaintest, onSecondaryContainer: colors.primaryAccent } }}
-      />
+      <View style={styles.typeRow}>
+        {VEHICLE_TYPES.map((t) => {
+          const active = form.vehicleType === t.value;
+          return (
+            <TouchableOpacity
+              key={t.value}
+              style={[styles.typeOpt, active && styles.typeOptActive]}
+              activeOpacity={0.8}
+              onPress={() => changeType(t.value)}
+            >
+              <Text style={[styles.typeText, active && styles.typeTextActive]}>{t.short}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
-      <TextInput
-        mode="outlined"
-        label="Số chỗ ngồi *"
-        keyboardType="numeric"
-        maxLength={2}
-        value={String(form.seatCapacity)}
-        onChangeText={(v) => setField('seatCapacity', v)}
-        style={styles.input}
-      />
       <View style={styles.row}>
-        <TextInput mode="outlined" label="Hãng xe" placeholder="Toyota" value={form.vehicleBrand}
-          onChangeText={(v) => setField('vehicleBrand', v)} style={[styles.input, styles.flex]} />
-        <TextInput mode="outlined" label="Dòng xe" placeholder="Vios" value={form.vehicleModel}
-          onChangeText={(v) => setField('vehicleModel', v)} style={[styles.input, styles.flex]} />
+        <Field label="Hãng xe" placeholder="Toyota" value={form.vehicleBrand}
+          onChangeText={(v) => setField('vehicleBrand', v)} style={styles.flex} />
+        <Field label="Dòng xe" placeholder="Vios" value={form.vehicleModel}
+          onChangeText={(v) => setField('vehicleModel', v)} style={styles.flex} />
       </View>
       <View style={styles.row}>
-        <TextInput mode="outlined" label="Năm sản xuất" keyboardType="numeric" maxLength={4} value={form.vehicleYear}
-          onChangeText={(v) => setField('vehicleYear', v)} style={[styles.input, styles.flex]} />
-        <TextInput mode="outlined" label="Màu xe" placeholder="Trắng" value={form.vehicleColor}
-          onChangeText={(v) => setField('vehicleColor', v)} style={[styles.input, styles.flex]} />
+        <Field label="Năm sản xuất" placeholder="2020" keyboardType="numeric" maxLength={4} value={form.vehicleYear}
+          onChangeText={(v) => setField('vehicleYear', v)} style={styles.flex} />
+        <Field label="Màu xe" placeholder="Trắng" value={form.vehicleColor}
+          onChangeText={(v) => setField('vehicleColor', v)} style={styles.flex} />
       </View>
 
       <Text style={styles.label}>Hạn đăng kiểm</Text>
@@ -82,9 +87,15 @@ export default function VehicleFormFields({ form, setField, files, setFile, exis
 }
 
 const styles = StyleSheet.create({
-  input: { marginBottom: 10 },
-  label: { fontFamily: FONT[600], fontWeight: '600', fontSize: 12, color: colors.textSecondary, marginBottom: 6 },
-  row: { flexDirection: 'row', gap: 8 },
+  field: { marginBottom: 14 },
+  label: { fontFamily: FONT[600], fontSize: 13, color: colors.textSecondary, marginBottom: 6 },
+  input: { paddingHorizontal: 12, paddingVertical: 12, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 12, backgroundColor: colors.surfaceMuted, fontSize: 15, color: colors.text },
+  row: { flexDirection: 'row', gap: 10 },
   flex: { flex: 1 },
-  images: { marginTop: 14 },
+  typeRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  typeOpt: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderLight, backgroundColor: 'white' },
+  typeOptActive: { borderColor: colors.primary, backgroundColor: colors.primaryFaintest },
+  typeText: { fontFamily: FONT[600], fontSize: 14, color: colors.textSecondary },
+  typeTextActive: { fontFamily: FONT[700], color: colors.primaryAccent },
+  images: { marginTop: 18 },
 });

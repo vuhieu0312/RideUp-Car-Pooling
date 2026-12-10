@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { colors, FONT, HERO_IMAGE, shadow } from '../theme';
-import IconText from '../components/IconText';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text, TextInput } from '../components/Typography';
 import Logo from '../components/Logo';
@@ -59,7 +58,7 @@ export default function LoginScreen({ navigation }) {
           )}
 
           <View style={styles.field}>
-            <IconText name="email-outline" size={14} textStyle={styles.fieldLabel}>Email</IconText>
+            <Text style={styles.fieldLabel}>Email</Text>
             <TextInput
               style={styles.input}
               placeholder="you@example.com"
@@ -72,7 +71,7 @@ export default function LoginScreen({ navigation }) {
           </View>
 
           <View style={styles.field}>
-            <IconText name="lock-outline" size={14} textStyle={styles.fieldLabel}>Mật khẩu</IconText>
+            <Text style={styles.fieldLabel}>Mật khẩu</Text>
             <View style={styles.passwordWrap}>
               <TextInput
                 style={[styles.input, { paddingRight: 42 }]}

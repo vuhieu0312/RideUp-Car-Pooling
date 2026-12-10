@@ -44,6 +44,7 @@ public class BookingResponse {
     String dropoffAddressText;
     String userAvatar;
     String userName;
+    String customerPhone;
     String note;
     LocalDateTime reservedAt;
     LocalDateTime expiresAt;
@@ -60,7 +61,6 @@ public class BookingResponse {
     String dropoffWardName;
     String driverName;
     String driverId;
-    // chỉ có khi tài xế đã xác nhận
     String driverPhone;
     String tripPlate;
     String tripVehicle;

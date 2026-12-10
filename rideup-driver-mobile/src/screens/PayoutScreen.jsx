@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, Chip, IconButton, Snackbar } from 'react-native-paper';
+import { Snackbar } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,12 +9,17 @@ import {
   confirmWalletDeposit, getPayoutSummary, getWalletSummary, startPayoutOnboarding,
 } from '../api/api';
 import { useWalletDeposit } from '../hooks/useWalletDeposit';
-import { colors } from '../theme';
+import { colors, FONT, shadow } from '../theme';
 import { Text } from '../components/Typography';
 import { useDialog } from '../components/AppDialog';
 
-const fmtVnd = (n) => `${Math.round(Number(n || 0)).toLocaleString('en-US')} ₫`;
-const fmtDateTime = (s) => (s ? new Date(s).toLocaleString('vi-VN') : '—');
+const fmtVnd = (n) => `${new Intl.NumberFormat('vi-VN').format(Math.round(Number(n || 0)))} đ`;
+const pad = (n) => String(n).padStart(2, '0');
+const fmtDateTime = (s) => {
+  if (!s) return '—';
+  const d = new Date(s);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())} · ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
 
 const WALLET_TYPE_LABEL = {
   DEPOSIT: () => 'Nạp tiền',
@@ -102,31 +107,29 @@ export default function PayoutScreen({ navigation }) {
   const walletColors = overLimit ? ['#ef4444', '#b91c1c', '#7f1d1d'] : Number(wallet?.debt) > 0 ? ['#f59e0b', '#d97706', '#92400e'] : ['#0a9c5a', '#0b6e4f', '#0f3d33'];
   const meterPct = !wallet ? 0 : Number(wallet.debtLimit) > 0 ? Math.min(100, (Number(wallet.debt) / Number(wallet.debtLimit)) * 100) : Number(wallet.debt) > 0 ? 100 : 0;
 
+  const debt = Number(wallet?.debt || 0);
+
   return (
-    <View style={{ flex: 1, backgroundColor: '#f9fafb' }}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 4 }]}>
-        <IconButton icon="arrow-left" onPress={() => navigation.goBack()} />
+    <View style={styles.container}>
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
+        </TouchableOpacity>
         <Text style={styles.title}>Ví & công nợ</Text>
-        <Button mode="text" icon="chart-bar" onPress={() => navigation.navigate('Earnings')}>
-          Thống kê
-        </Button>
+        <TouchableOpacity style={styles.statsBtn} onPress={() => navigation.navigate('Earnings')}>
+          <Text style={styles.statsText}>Thống kê</Text>
+        </TouchableOpacity>
       </View>
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} />}
       >
         {wallet && (
           <>
             <LinearGradient colors={walletColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-              <View style={styles.heroCircleBig} />
-              <View style={styles.heroCircleSmall} />
-              <View style={styles.heroTop}>
-                <View style={styles.heroIcon}>
-                  <MaterialCommunityIcons name={overLimit ? 'alert-circle-outline' : 'wallet-outline'} size={20} color="#fff" />
-                </View>
-                <Text style={styles.heroLabel}>Số dư ví hoa hồng</Text>
-              </View>
+              <Text style={styles.heroLabel}>Số dư ví hoa hồng</Text>
               <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>{fmtVnd(wallet.balance)}</Text>
               <Text style={styles.heroSub}>Chuyến thu tiền mặt bị trừ {wallet.feePercent}% hoa hồng vào ví này</Text>
 
@@ -141,100 +144,81 @@ export default function PayoutScreen({ navigation }) {
 
             {overLimit && (
               <View style={styles.alert}>
-                <MaterialCommunityIcons name="lock-alert-outline" size={20} color="#b91c1c" />
                 <Text style={styles.alertText}>
                   Hoa hồng đang nợ đã vượt hạn mức nên bạn không thể tạo chuyến, bắt đầu chuyến hay duyệt yêu cầu đặt chỗ mới. Hãy nạp tiền để tiếp tục.
                 </Text>
               </View>
             )}
 
-            <Button
-              mode="contained"
-              icon="cash-plus"
-              onPress={onDeposit}
-              loading={depositing}
-              disabled={busy || depositing || !wallet.depositEnabled || !(Number(wallet.debt) > 0)}
-              buttonColor="#dc2626"
-              style={styles.depositBtn}
-              contentStyle={{ paddingVertical: 6 }}
-              labelStyle={{ fontSize: 15, fontWeight: '700' }}
-            >
-              Thanh toán nợ {fmtVnd(Math.ceil(wallet.debt))}
-            </Button>
+            {debt > 0 && (
+              <TouchableOpacity
+                style={[styles.depositBtn, (busy || depositing || !wallet.depositEnabled) && { opacity: 0.5 }]}
+                activeOpacity={0.85}
+                onPress={onDeposit}
+                disabled={busy || depositing || !wallet.depositEnabled}
+              >
+                {depositing && <ActivityIndicator size="small" color="#fff" />}
+                <Text style={styles.depositText}>Thanh toán nợ {fmtVnd(Math.ceil(debt))}</Text>
+              </TouchableOpacity>
+            )}
 
             {(wallet.transactions || []).length > 0 && (
-              <View style={styles.panel}>
-                <Text style={styles.panelTitle}>Giao dịch gần đây</Text>
-                {wallet.transactions.slice(0, 5).map((t, idx, arr) => {
-                  const negative = Number(t.amount) < 0;
-                  return (
-                    <View key={t.id} style={[styles.txRow, idx === arr.length - 1 && { borderBottomWidth: 0 }]}>
-                      <View style={[styles.txIcon, { backgroundColor: negative ? '#fee2e2' : '#dcfce7' }]}>
-                        <MaterialCommunityIcons
-                          name={negative ? 'arrow-top-right' : 'arrow-bottom-left'}
-                          size={16}
-                          color={negative ? '#dc2626' : '#16a34a'}
-                        />
+              <>
+                <Text style={styles.section}>Giao dịch gần đây</Text>
+                <View style={styles.listCard}>
+                  {wallet.transactions.slice(0, 5).map((t, idx, arr) => {
+                    const negative = Number(t.amount) < 0;
+                    return (
+                      <View key={t.id} style={[styles.listRow, idx < arr.length - 1 && styles.listBorder]}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={styles.rowTitle} numberOfLines={1}>{WALLET_TYPE_LABEL[t.type]?.(t) || t.type}</Text>
+                          <Text style={styles.sub}>{fmtDateTime(t.createdAt)}</Text>
+                        </View>
+                        <Text style={[styles.amount, { color: negative ? '#dc2626' : '#059669' }]}>
+                          {Number(t.amount) > 0 ? '+' : ''}{fmtVnd(t.amount)}
+                        </Text>
                       </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.txTitle} numberOfLines={1}>{WALLET_TYPE_LABEL[t.type]?.(t) || t.type}</Text>
-                        <Text style={styles.sub}>{fmtDateTime(t.createdAt)}</Text>
-                      </View>
-                      <Text style={[styles.txAmount, { color: negative ? '#dc2626' : '#059669' }]}>
-                        {Number(t.amount) > 0 ? '+' : ''}{fmtVnd(t.amount)}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
+                    );
+                  })}
+                </View>
+              </>
             )}
           </>
         )}
 
         {loading && !data ? (
-          <Text style={{ textAlign: 'center', padding: 24 }}>Đang tải...</Text>
+          <Text style={styles.loading}>Đang tải...</Text>
         ) : !data ? null : !data.configured ? (
-          <Card><Card.Content>
-            <Text>Hệ thống chưa cấu hình thanh toán Stripe.</Text>
-          </Card.Content></Card>
+          <View style={styles.card}>
+            <Text style={styles.cardText}>Hệ thống chưa cấu hình thanh toán Stripe.</Text>
+          </View>
         ) : (
           <>
-            {/* Trạng thái tài khoản nhận tiền */}
             {!ready ? (
-              <Card style={styles.card}><Card.Content>
-                <View style={styles.row}>
-                  <MaterialCommunityIcons name="bank-outline" size={22} color={colors.primary} />
-                  <Text style={styles.h}>Thiết lập tài khoản nhận tiền</Text>
-                </View>
-                <Text style={styles.sub}>
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Thiết lập tài khoản nhận tiền</Text>
+                <Text style={[styles.sub, { marginTop: 4, lineHeight: 19 }]}>
                   {data.hasAccount
                     ? 'Bạn chưa hoàn tất thiết lập trên Stripe. Bấm tiếp tục để điền nốt thông tin và thêm thẻ / ngân hàng.'
                     : 'Thêm thẻ hoặc tài khoản ngân hàng trên trang bảo mật của Stripe để nhận tiền cước thanh toán qua thẻ.'}
                 </Text>
-                <Button
-                  mode="contained"
-                  icon="open-in-new"
-                  onPress={onSetup}
-                  loading={busy}
-                  disabled={busy}
-                  buttonColor={colors.primary}
-                  style={{ marginTop: 12 }}
-                >
-                  {data.hasAccount ? 'Tiếp tục thiết lập' : 'Thiết lập ngay'}
-                </Button>
-              </Card.Content></Card>
+                <TouchableOpacity style={[styles.primaryBtn, busy && { opacity: 0.6 }]} activeOpacity={0.85} onPress={onSetup} disabled={busy}>
+                  {busy && <ActivityIndicator size="small" color="#fff" />}
+                  <Text style={styles.primaryText}>{data.hasAccount ? 'Tiếp tục thiết lập' : 'Thiết lập ngay'}</Text>
+                </TouchableOpacity>
+              </View>
             ) : (
               <>
-                {/* Số dư */}
-                <Card style={styles.card}><Card.Content>
-                  <Button mode="text" onPress={onSetup} disabled={busy}>
-                    Quản lý thẻ / ngân hàng
-                  </Button>
-                </Card.Content></Card>
+                <TouchableOpacity style={[styles.card, styles.linkRow]} activeOpacity={0.7} onPress={onSetup} disabled={busy}>
+                  <Text style={styles.linkText}>Quản lý thẻ / ngân hàng</Text>
+                  {busy
+                    ? <ActivityIndicator size="small" color={colors.primaryAccent} />
+                    : <MaterialCommunityIcons name="chevron-right" size={22} color="#b5c4bf" />}
+                </TouchableOpacity>
 
                 {data.waitingTransfers > 0 && (
                   <View style={styles.notice}>
-                    <Text style={{ color: '#92400e' }}>
+                    <Text style={styles.noticeText}>
                       Có {data.waitingTransfers} chuyến đang chờ chuyển tiền vào ví, kéo xuống để tải lại.
                     </Text>
                   </View>
@@ -242,29 +226,32 @@ export default function PayoutScreen({ navigation }) {
               </>
             )}
 
-            {/* Thu nhập từ các chuyến */}
             <Text style={styles.section}>Thu nhập từ chuyến đi (phí nền tảng {data.feePercent}%)</Text>
             {(data.earnings || []).length === 0 ? (
-              <Text style={styles.empty}>Chưa có khoản nào được chuyển. Khoản chuyển xuất hiện khi chuyến hoàn thành và khách thanh toán qua Stripe.</Text>
-            ) : data.earnings.map((e, i) => (
-              <Card key={i} style={styles.item}><Card.Content>
-                <View style={styles.between}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: '700' }}>{e.bookingCode}</Text>
-                    <Text style={styles.sub}>{fmtDateTime(e.paidAt)}</Text>
+              <View style={styles.card}>
+                <Text style={styles.sub}>Chưa có khoản nào được chuyển. Khoản chuyển xuất hiện khi chuyến hoàn thành và khách thanh toán qua Stripe.</Text>
+              </View>
+            ) : (
+              <View style={styles.listCard}>
+                {data.earnings.map((e, i, arr) => (
+                  <View key={i} style={[styles.listRow, i < arr.length - 1 && styles.listBorder]}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.rowTitle}>{e.bookingCode}</Text>
+                      <Text style={styles.sub}>{fmtDateTime(e.paidAt)}</Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={[styles.amount, { color: '#059669' }]}>
+                        +{fmtVnd(Number(e.fare) - Number(e.platformFee) - Number(e.debtDeducted || 0))}
+                      </Text>
+                      <Text style={styles.sub}>
+                        Cước {fmtVnd(e.fare)} · phí {fmtVnd(e.platformFee)}
+                        {Number(e.debtDeducted) > 0 ? ` · trừ nợ ${fmtVnd(e.debtDeducted)}` : ''}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ color: '#059669', fontWeight: '700' }}>
-                      +{fmtVnd(Number(e.fare) - Number(e.platformFee) - Number(e.debtDeducted || 0))}
-                    </Text>
-                    <Text style={styles.sub}>
-                      Cước {fmtVnd(e.fare)} · phí {fmtVnd(e.platformFee)}
-                      {Number(e.debtDeducted) > 0 ? ` · trừ nợ ${fmtVnd(e.debtDeducted)}` : ''}
-                    </Text>
-                  </View>
-                </View>
-              </Card.Content></Card>
-            ))}
+                ))}
+              </View>
+            )}
           </>
         )}
       </ScrollView>
@@ -277,39 +264,43 @@ export default function PayoutScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', paddingRight: 12, borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
-  title: { fontSize: 18, fontWeight: '800', flex: 1 },
-  card: { marginBottom: 12, backgroundColor: '#fff' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  h: { fontSize: 16, fontWeight: '700' },
-  sub: { color: '#6b7280', fontSize: 13, marginTop: 2 },
-  balance: { fontSize: 30, fontWeight: '800', color: '#059669' },
-  pending: { fontSize: 18, fontWeight: '700', color: '#b45309' },
-  hero: { borderRadius: 22, paddingVertical: 20, paddingHorizontal: 20, marginBottom: 12, overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.18, shadowRadius: 16, elevation: 6 },
-  heroCircleBig: { position: 'absolute', right: -50, top: -60, width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,0.09)' },
-  heroCircleSmall: { position: 'absolute', right: 40, bottom: -50, width: 110, height: 110, borderRadius: 55, backgroundColor: 'rgba(255,255,255,0.07)' },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  heroIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-  heroLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 14, fontWeight: '600' },
-  heroValue: { color: '#fff', fontSize: 38, fontWeight: '800', letterSpacing: -0.5, marginTop: 14 },
-  heroSub: { color: 'rgba(255,255,255,0.78)', fontSize: 12, marginTop: 4, marginBottom: 16 },
-  meter: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
-  meterFill: { height: 8, borderRadius: 4, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: colors.bg },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: colors.bg },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
+  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  statsBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.primaryFaintest },
+  statsText: { fontFamily: FONT[700], fontSize: 13, color: colors.primaryAccent },
+
+  hero: { borderRadius: 20, padding: 20, marginBottom: 12, ...shadow(8, 0.16, 16) },
+  heroLabel: { fontFamily: FONT[600], color: 'rgba(255,255,255,0.85)', fontSize: 13 },
+  heroValue: { fontFamily: FONT[800], color: '#fff', fontSize: 34, marginTop: 6 },
+  heroSub: { color: 'rgba(255,255,255,0.78)', fontSize: 12, marginTop: 2, marginBottom: 18 },
+  meter: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
+  meterFill: { height: 6, borderRadius: 3, backgroundColor: '#fff' },
   meterLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  meterText: { color: 'rgba(255,255,255,0.9)', fontSize: 12, fontWeight: '600' },
-  alert: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#fee2e2', borderRadius: 14, padding: 12, marginBottom: 12 },
-  alertText: { flex: 1, color: '#991b1b', fontSize: 13, lineHeight: 19 },
-  depositBtn: { borderRadius: 14, marginBottom: 14 },
-  panel: { backgroundColor: '#fff', borderRadius: 18, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, marginBottom: 16, borderWidth: 1, borderColor: '#e5e7eb' },
-  panelTitle: { fontSize: 15, fontWeight: '700', marginBottom: 4 },
-  txRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#e5e7eb' },
-  txIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  txTitle: { fontSize: 14, fontWeight: '600', color: '#0f172a' },
-  txAmount: { fontSize: 14, fontWeight: '700' },
-  warn: { color: '#b45309', fontSize: 12, marginTop: 8 },
-  notice: { backgroundColor: '#fef3c7', padding: 10, borderRadius: 8, marginBottom: 12 },
-  section: { fontSize: 15, fontWeight: '700', marginTop: 4, marginBottom: 10 },
-  empty: { color: '#6b7280', marginBottom: 8 },
-  item: { marginBottom: 8, backgroundColor: '#fff', borderRadius: 14 },
+  meterText: { fontFamily: FONT[600], color: 'rgba(255,255,255,0.92)', fontSize: 12 },
+
+  alert: { backgroundColor: '#fee2e2', borderRadius: 14, padding: 12, marginBottom: 12 },
+  alertText: { color: '#991b1b', fontSize: 13, lineHeight: 19 },
+  depositBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, marginBottom: 14, backgroundColor: '#dc2626', ...shadow(4, 0.2, 10, '#dc2626') },
+  depositText: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
+
+  section: { fontFamily: FONT[700], fontSize: 15, color: colors.textDark, marginTop: 8, marginBottom: 10, marginHorizontal: 2 },
+  card: { padding: 16, marginBottom: 12, borderRadius: 16, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },
+  cardTitle: { fontFamily: FONT[700], fontSize: 16, color: colors.text },
+  cardText: { fontSize: 14, color: colors.textDark },
+  linkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14 },
+  linkText: { fontFamily: FONT[600], fontSize: 15, color: colors.textDark },
+  primaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.primary },
+  primaryText: { fontFamily: FONT[700], fontSize: 14, color: 'white' },
+  notice: { backgroundColor: '#fef3c7', padding: 12, borderRadius: 14, marginBottom: 12 },
+  noticeText: { color: '#92400e', fontSize: 13, lineHeight: 19 },
+
+  listCard: { marginBottom: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
+  listBorder: { borderBottomWidth: 1, borderBottomColor: '#f0f4f2' },
+  rowTitle: { fontFamily: FONT[700], fontSize: 14, color: colors.text },
+  amount: { fontFamily: FONT[700], fontSize: 15 },
+  sub: { color: colors.textSubtle, fontSize: 12, marginTop: 2 },
+  loading: { textAlign: 'center', padding: 24, color: colors.textSubtle },
 });

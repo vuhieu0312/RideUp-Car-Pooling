@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { colors, HERO_IMAGE } from '../theme';
-import IconText from '../components/IconText';
 import { Text, TextInput } from '../components/Typography';
 import Logo from '../components/Logo';
 import { useLayout } from '../utils/useLayout';
@@ -45,7 +44,7 @@ export default function LoginScreen() {
       )}
 
       <View style={styles.field}>
-        <IconText name="email-outline" size={14} textStyle={styles.fieldLabel}>Email</IconText>
+        <Text style={styles.fieldLabel}>Email</Text>
         <TextInput
           style={styles.input}
           keyboardType="email-address"
@@ -55,7 +54,7 @@ export default function LoginScreen() {
         />
       </View>
       <View style={styles.field}>
-        <IconText name="lock-outline" size={14} textStyle={styles.fieldLabel}>Mật khẩu</IconText>
+        <Text style={styles.fieldLabel}>Mật khẩu</Text>
         <TextInput
           style={styles.input}
           secureTextEntry

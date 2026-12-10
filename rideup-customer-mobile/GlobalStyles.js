@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 const FOCUS_RESET_CSS = `
   /* Font mặc định cho toàn trang — fix inline Text không có fontFamily. */
   body, div, span, p, h1, h2, h3, h4, h5, h6, button, input, textarea, select {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'BeVietnamPro_400Regular', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
   input:focus, textarea:focus, select:focus, [contenteditable]:focus {
     outline: none !important;

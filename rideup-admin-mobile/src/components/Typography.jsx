@@ -28,10 +28,10 @@ export function Text({ style, variant, children, ...props }) {
   const nested = useContext(NestedText);
   const flat = StyleSheet.flatten(style) || {};
   const forced = resolveFamily(flat);
-  const isInter = typeof flat.fontFamily === 'string' && flat.fontFamily.startsWith('Inter_');
+  const isAppFont = typeof flat.fontFamily === 'string' && flat.fontFamily.startsWith('BeVietnamPro_');
   let finalStyle = style;
-  // đã có file Inter đúng weight thì để fontWeight normal, tránh Android bold chồng bold
-  if (forced || isInter) finalStyle = [style, { fontFamily: forced || flat.fontFamily, fontWeight: 'normal' }];
+  // đã có file font đúng weight thì để fontWeight normal, tránh Android bold chồng bold
+  if (forced || isAppFont) finalStyle = [style, { fontFamily: forced || flat.fontFamily, fontWeight: 'normal' }];
   else if (!variant && !nested && !flat.fontFamily) finalStyle = [{ fontFamily: FONT[400] }, style];
 
   const Comp = variant ? PaperText : RNText;
@@ -44,8 +44,8 @@ export function Text({ style, variant, children, ...props }) {
 
 export function TextInput({ style, ...props }) {
   const flat = StyleSheet.flatten(style) || {};
-  const isInter = typeof flat.fontFamily === 'string' && flat.fontFamily.startsWith('Inter_');
-  const family = flat.fontFamily ? (isInter ? flat.fontFamily : null) : (resolveFamily(flat) || FONT[400]);
+  const isAppFont = typeof flat.fontFamily === 'string' && flat.fontFamily.startsWith('BeVietnamPro_');
+  const family = flat.fontFamily ? (isAppFont ? flat.fontFamily : null) : (resolveFamily(flat) || FONT[400]);
   const finalStyle = family ? [style, { fontFamily: family, fontWeight: 'normal' }] : style;
   return <RNTextInput style={finalStyle} {...props} />;
 }

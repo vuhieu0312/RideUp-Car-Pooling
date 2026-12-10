@@ -1,10 +1,32 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, HelperText, IconButton, Snackbar, TextInput } from 'react-native-paper';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Snackbar } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { changePassword } from '../api/api';
-import { colors, FONT } from '../theme';
-import { Text } from '../components/Typography';
+import { colors, FONT, shadow } from '../theme';
+import { Text, TextInput } from '../components/Typography';
+
+function PasswordField({ label, value, onChangeText, visible, onToggle }) {
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.field}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={styles.input}
+        />
+        <TouchableOpacity onPress={onToggle} hitSlop={10}>
+          <MaterialCommunityIcons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSubtle} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
 
 export default function ChangePasswordScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -15,6 +37,7 @@ export default function ChangePasswordScreen({ navigation }) {
   const [snack, setSnack] = useState('');
 
   const setField = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  const toggle = (k) => () => setShow((s) => ({ ...s, [k]: !s[k] }));
 
   function validate() {
     if (!form.oldPassword) return 'Vui lòng nhập mật khẩu hiện tại';
@@ -43,75 +66,27 @@ export default function ChangePasswordScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 4 }]}>
-        <IconButton icon="arrow-left" iconColor={colors.textDark} onPress={() => navigation.goBack()} />
-        <View>
-          <Text style={styles.kicker}>BẢO MẬT</Text>
-          <Text style={styles.title}>Đổi mật khẩu</Text>
-        </View>
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
+        </TouchableOpacity>
+        <Text style={styles.title}>Đổi mật khẩu</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <HelperText type="info" visible style={{ marginBottom: 8 }}>
-          Mật khẩu mới phải có ít nhất 6 ký tự và khác mật khẩu hiện tại.
-        </HelperText>
+        <View style={styles.card}>
+          <PasswordField label="Mật khẩu hiện tại *" value={form.oldPassword} onChangeText={setField('oldPassword')} visible={show.old} onToggle={toggle('old')} />
+          <PasswordField label="Mật khẩu mới *" value={form.newPassword} onChangeText={setField('newPassword')} visible={show.new} onToggle={toggle('new')} />
+          <PasswordField label="Xác nhận mật khẩu mới *" value={form.confirmPassword} onChangeText={setField('confirmPassword')} visible={show.confirm} onToggle={toggle('confirm')} />
+          <Text style={styles.hint}>Mật khẩu mới phải có ít nhất 6 ký tự và khác mật khẩu hiện tại.</Text>
+        </View>
 
-        <Text style={styles.label}>Mật khẩu hiện tại *</Text>
-        <TextInput
-          mode="outlined"
-          value={form.oldPassword}
-          onChangeText={setField('oldPassword')}
-          secureTextEntry={!show.old}
-          autoCapitalize="none"
-          autoCorrect={false}
-          right={<TextInput.Icon icon={show.old ? 'eye-off' : 'eye'} onPress={() => setShow((s) => ({ ...s, old: !s.old }))} />}
-          style={styles.input}
-          outlineColor={colors.borderLight}
-          activeOutlineColor={colors.primaryAccent}
-        />
+        {!!error && <Text style={styles.error}>{error}</Text>}
 
-        <Text style={styles.label}>Mật khẩu mới *</Text>
-        <TextInput
-          mode="outlined"
-          value={form.newPassword}
-          onChangeText={setField('newPassword')}
-          secureTextEntry={!show.new}
-          autoCapitalize="none"
-          autoCorrect={false}
-          right={<TextInput.Icon icon={show.new ? 'eye-off' : 'eye'} onPress={() => setShow((s) => ({ ...s, new: !s.new }))} />}
-          style={styles.input}
-          outlineColor={colors.borderLight}
-          activeOutlineColor={colors.primaryAccent}
-        />
-
-        <Text style={styles.label}>Xác nhận mật khẩu mới *</Text>
-        <TextInput
-          mode="outlined"
-          value={form.confirmPassword}
-          onChangeText={setField('confirmPassword')}
-          secureTextEntry={!show.confirm}
-          autoCapitalize="none"
-          autoCorrect={false}
-          right={<TextInput.Icon icon={show.confirm ? 'eye-off' : 'eye'} onPress={() => setShow((s) => ({ ...s, confirm: !s.confirm }))} />}
-          style={styles.input}
-          outlineColor={colors.borderLight}
-          activeOutlineColor={colors.primaryAccent}
-        />
-
-        {!!error && <HelperText type="error" visible>{error}</HelperText>}
-
-        <Button
-          mode="contained"
-          onPress={save}
-          loading={saving}
-          disabled={saving}
-          buttonColor={colors.primary}
-          textColor="#fff"
-          style={styles.saveBtn}
-          contentStyle={{ paddingVertical: 6 }}
-        >
-          {saving ? 'Đang đổi...' : 'Đổi mật khẩu'}
-        </Button>
+        <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.7 }]} activeOpacity={0.85} onPress={save} disabled={saving}>
+          {saving && <ActivityIndicator size="small" color="#fff" />}
+          <Text style={styles.saveText}>{saving ? 'Đang đổi...' : 'Đổi mật khẩu'}</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       <Snackbar visible={!!snack} onDismiss={() => setSnack('')} duration={2500}>
@@ -123,11 +98,16 @@ export default function ChangePasswordScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingTop: 4 },
-  kicker: { fontFamily: FONT[800], fontSize: 9, color: colors.primaryAccent, letterSpacing: 1.5, fontWeight: '800' },
-  title: { fontFamily: FONT[700], fontSize: 16, fontWeight: '700', color: colors.textDark, marginTop: 2 },
-  content: { padding: 14, paddingBottom: 40 },
-  label: { marginTop: 12, marginBottom: 4, fontSize: 11, color: colors.textSecondary, fontWeight: '600' },
-  input: { backgroundColor: 'white', fontSize: 13 },
-  saveBtn: { marginTop: 24, borderRadius: 9 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
+  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  content: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 40 },
+  card: { padding: 16, borderRadius: 20, backgroundColor: 'white', ...shadow(6, 0.1, 18) },
+  label: { fontFamily: FONT[600], marginBottom: 6, fontSize: 13, color: colors.textSecondary },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 14, backgroundColor: colors.surfaceMuted },
+  input: { flex: 1, paddingVertical: 12, fontSize: 15, color: colors.textDark },
+  hint: { marginTop: -2, fontSize: 12, lineHeight: 17, color: colors.textSubtle },
+  error: { marginTop: 14, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#f2cccc', backgroundColor: colors.dangerLightBg, color: colors.danger, fontSize: 13 },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 20, paddingVertical: 15, borderRadius: 16, backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  saveText: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
 });

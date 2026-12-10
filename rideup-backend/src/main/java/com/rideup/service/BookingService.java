@@ -494,6 +494,8 @@ public class BookingService {
         Ward dropoffWard = b.getDropoffWard();
         Payment payment = b.getPayment();
         var review = reviewRepository.findByTripIdAndCustomerId(trip.getId(), customer.getId());
+        boolean showPhone = b.getStatus() == BookingStatus.WAITING_DRIVER_APPROVAL
+            || b.getStatus() == BookingStatus.CONFIRMED;
         return BookingResponse.builder()
             .id(b.getId())
             .bookingCode(b.getBookingCode())
@@ -516,6 +518,7 @@ public class BookingService {
             .dropoffAddressText(b.getDropoffAddressText())
             .userAvatar(customer.getAvatarUrl())
             .userName(customer.getFullName())
+            .customerPhone(showPhone ? customer.getPhone() : null)
             .note(b.getNote())
             .reservedAt(b.getCreatedAt())
             .expiresAt(b.getExpiresAt())
@@ -531,8 +534,7 @@ public class BookingService {
             .dropoffWardName(dropoffWard != null ? dropoffWard.getName() : null)
             .driverName(trip.getDriver() != null ? trip.getDriver().getFullName() : null)
             .driverId(trip.getDriver() != null ? trip.getDriver().getId() : null)
-            .driverPhone(b.getStatus() == BookingStatus.CONFIRMED && trip.getDriver() != null
-                ? trip.getDriver().getPhone() : null)
+            .driverPhone(showPhone && trip.getDriver() != null ? trip.getDriver().getPhone() : null)
             .tripPlate(trip.getVehicle() != null ? trip.getVehicle().getPlateNumber() : null)
             .tripVehicle(vehicleLabel(trip))
             .canReviewDriver(b.getStatus() == BookingStatus.COMPLETED
