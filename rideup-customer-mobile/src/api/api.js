@@ -33,6 +33,7 @@ export const resolveMediaUrl = (path) => {
   if (!path) return null;
   return /^https?:\/\//.test(path) ? path : `${baseURL}${path}`;
 };
+export const isPublicMediaUrl = (url) => !!url && !url.startsWith(baseURL);
 // eslint-disable-next-line no-console
 if (__DEV__) console.log('[API] baseURL =', baseURL);
 

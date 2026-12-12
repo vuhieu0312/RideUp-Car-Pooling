@@ -146,7 +146,7 @@ public class AdminService {
         User u = profile;
         mailService.sendDriverApproved(u.getEmail(), u.getFullName());
         realtimeService.notifyUser(u, NotificationType.DRIVER_APPROVED, "Hồ sơ tài xế đã được duyệt",
-                "Bạn có thể bắt đầu tạo chuyến đi.", null, null, null);
+                "Bạn đã có thể tạo chuyến đi trên RideUp.", null, null, null);
         realtimeService.driverProfileChanged(profile);
         realtimeService.vehicleChanged(u.getId());
         realtimeService.adminQueueChanged();

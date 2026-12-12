@@ -7,6 +7,7 @@ import { cancelBooking, getMyBooking, listMyConversations, resolveMediaUrl } fro
 import { usePayment } from '../hooks/usePayment';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import AuthAvatarImage from '../components/AuthAvatarImage';
 import CancelBookingSheet from '../components/CancelBookingSheet';
 import { CHAT_CLOSED_STATUSES, PAYMENT_STATUS_META, STATUS_META } from '../utils/bookingStatus';
@@ -130,15 +131,7 @@ export default function BookingDetailScreen({ navigation, route }) {
     }
   }
 
-  const header = (
-    <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-      <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.backBtn}>
-        <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text} />
-      </TouchableOpacity>
-      <Text style={styles.headerTitle}>Chi tiết chuyến đi</Text>
-      <View style={styles.backBtn} />
-    </View>
-  );
+  const header = <ScreenHeader title="Chi tiết chuyến đi" onBack={() => navigation.goBack()} />;
 
   if (!booking) {
     return (
@@ -232,7 +225,7 @@ export default function BookingDetailScreen({ navigation, route }) {
             <Text style={styles.payLabel}>Phương thức</Text>
             <View style={styles.inline}>
               <MaterialCommunityIcons name={isStripe ? 'credit-card-outline' : 'cash'} size={16} color={colors.textDark} />
-              <Text style={styles.payValue}>{isStripe ? 'Thẻ quốc tế (Stripe)' : 'Tiền mặt'}</Text>
+              <Text style={styles.payValue}>{isStripe ? 'Thẻ (Stripe)' : 'Tiền mặt'}</Text>
             </View>
           </View>
           {!!b.paymentStatus && (

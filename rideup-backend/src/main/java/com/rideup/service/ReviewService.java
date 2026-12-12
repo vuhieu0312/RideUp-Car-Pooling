@@ -91,7 +91,7 @@ public class ReviewService {
 
         realtimeService.notifyUser(driver, NotificationType.REVIEW_RECEIVED,
             "Bạn nhận được đánh giá mới",
-            customer.getFullName() + " đánh giá " + req.getRating() + "/5 sao · " + NotificationService.routeOf(trip),
+            customer.getFullName() + " đánh giá " + req.getRating() + "/5 sao\n" + NotificationService.routeOf(trip),
             null, tripId, "review:" + review.getId());
 
         return toResponse(review);

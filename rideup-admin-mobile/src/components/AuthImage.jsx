@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fileUrl } from '../api/api';
+import { fileUrl, isPublicMediaUrl } from '../api/api';
 import { Text } from './Typography';
 
 // ảnh /uploads cần JWT: tải bằng fetch kèm header rồi đổi sang data URI (Image trên web bỏ qua headers)
@@ -12,9 +12,13 @@ export default function AuthImage({ path, label }) {
 
   useEffect(() => {
     if (!path) return undefined;
+    setFailed(false);
+    if (isPublicMediaUrl(fileUrl(path))) {
+      setDataUri(fileUrl(path));
+      return undefined;
+    }
     let alive = true;
     setDataUri(null);
-    setFailed(false);
     (async () => {
       try {
         const token = await AsyncStorage.getItem('adminToken');

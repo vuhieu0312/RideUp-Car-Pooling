@@ -2,11 +2,11 @@ import { useCallback, useState } from 'react';
 import { DeviceEventEmitter, FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listMyConversations, listNotifications, markAllNotificationsRead, markNotificationRead } from '../api/api';
 import { NOTIFICATIONS_CHANGED } from '../hooks/useUnreadNotifications';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import { colors, FONT, shadow } from '../theme';
 
 const GOOD = { icon: 'check-circle-outline', color: '#16a34a' };
@@ -67,13 +67,20 @@ function goToTarget(navigation, item) {
     openChat(navigation, item);
     return;
   }
+  if (item.bookingId) {
+    navigation.navigate('MyBookingsTab', {
+      screen: 'BookingDetail',
+      params: { bookingId: item.bookingId },
+      initial: false,
+    });
+    return;
+  }
   if (item.type.startsWith('BOOKING_') || item.type.startsWith('TRIP_') || item.type === 'PAYMENT_FAILED') {
-    navigation.navigate('MyBookingsTab');
+    navigation.navigate('MyBookingsTab', { screen: 'MyBookings' });
   }
 }
 
 export default function NotificationsScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -114,13 +121,13 @@ export default function NotificationsScreen({ navigation }) {
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={styles.titleRow}>
-            <Text style={[styles.title, !item.read && styles.titleUnread]} numberOfLines={2}>{item.title}</Text>
+            <Text style={[styles.title, !item.read && styles.titleUnread]} numberOfLines={1}>{item.title}</Text>
             <View style={styles.timeWrap}>
               {!item.read && <View style={styles.dot} />}
               <Text style={[styles.time, !item.read && styles.timeUnread]}>{timeAgo(item.createdAt)}</Text>
             </View>
           </View>
-          <Text style={[styles.message, item.read && styles.messageRead]} numberOfLines={4}>{item.message}</Text>
+          <Text style={[styles.message, item.read && styles.messageRead]} numberOfLines={2}>{item.message}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -128,18 +135,18 @@ export default function NotificationsScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.headerLeft}>
-          <Text style={styles.headerTitle}>Thông báo</Text>
-          {unread > 0 && (
-            <View style={styles.countPill}><Text style={styles.countText}>{unread}</Text></View>
-          )}
-        </View>
-        <TouchableOpacity onPress={readAll} disabled={unread === 0} style={[styles.readAllBtn, unread === 0 && { opacity: 0.4 }]}>
-          <MaterialCommunityIcons name="check-all" size={16} color={colors.primaryAccent} />
-          <Text style={styles.readAll}>Đọc tất cả</Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Thông báo"
+        titleExtra={unread > 0 && (
+          <View style={styles.countPill}><Text style={styles.countText}>{unread}</Text></View>
+        )}
+        right={(
+          <TouchableOpacity onPress={readAll} disabled={unread === 0} style={[styles.readAllBtn, unread === 0 && { opacity: 0.4 }]}>
+            <MaterialCommunityIcons name="check-all" size={16} color={colors.primaryAccent} />
+            <Text style={styles.readAll}>Đọc tất cả</Text>
+          </TouchableOpacity>
+        )}
+      />
 
       <FlatList
         data={items}
@@ -176,13 +183,13 @@ const styles = StyleSheet.create({
 
   card: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: 'white',
-    borderRadius: 16, padding: 14, marginBottom: 10, overflow: 'hidden',
+    height: 96, borderRadius: 16, padding: 14, marginBottom: 10, overflow: 'hidden',
     borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8),
   },
   cardUnread: { borderColor: '#d5ede1', ...shadow(4, 0.08, 12) },
   iconWrap: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  title: { flex: 1, fontFamily: FONT[600], fontSize: 15, color: colors.textDark },
+  title: { flex: 1, fontFamily: FONT[600], fontSize: 15, lineHeight: 21, color: colors.textDark },
   titleUnread: { fontFamily: FONT[700], color: colors.text },
   timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   time: { fontFamily: FONT[500], fontSize: 11, color: colors.textMuted },

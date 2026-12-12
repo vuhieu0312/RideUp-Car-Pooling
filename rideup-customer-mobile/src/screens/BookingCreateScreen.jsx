@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createBooking, getMyProfile, listProvinces, listWards } from '../api/api';
 import { usePayment } from '../hooks/usePayment';
 import LocationMapPicker from '../components/LocationMapPicker';
 import { colors, FONT, shadow } from '../theme';
 import { Text, TextInput } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import { useDialog } from '../components/AppDialog';
 
 const EMPTY_LOC = { lat: NaN, lng: NaN, addressText: '' };
 const PAYMENT_METHODS = [
-  { value: 'CASH', label: 'Tiền mặt', icon: 'cash', desc: 'Trả tài xế khi lên xe' },
-  { value: 'STRIPE', label: 'Stripe', icon: 'credit-card-outline', desc: 'Thanh toán online bằng thẻ' },
+  { value: 'CASH', label: 'Tiền mặt', icon: 'cash' },
+  { value: 'STRIPE', label: 'Thẻ (Stripe)', icon: 'credit-card-outline'},
 ];
 
 export default function BookingCreateScreen({ route, navigation }) {
   const dialog = useDialog();
-  const insets = useSafeAreaInsets();
   const { pay: payWithStripe, loading: stripeLoading } = usePayment();
   const { trip, seats: defaultSeats, pickupWardId: initPickupWardId, dropoffWardId: initDropoffWardId } = route.params || {};
   const [seats, setSeats] = useState(String(defaultSeats || 1));
@@ -173,12 +172,7 @@ export default function BookingCreateScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <MaterialCommunityIcons name="chevron-left" size={22} color="#fff" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Đặt chỗ chuyến xe</Text>
-      </View>
+      <ScreenHeader title="Đặt chỗ chuyến xe" onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 28 }} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
@@ -276,11 +270,11 @@ export default function BookingCreateScreen({ route, navigation }) {
                 >
                   <MaterialCommunityIcons
                     name={active ? 'radiobox-marked' : 'radiobox-blank'}
-                    size={18}
+                    size={16}
                     color={active ? colors.primary : '#b5c4bf'}
                     style={styles.radio}
                   />
-                  <MaterialCommunityIcons name={pm.icon} size={22} color={active ? colors.primary : colors.textSecondary} />
+                  <MaterialCommunityIcons name={pm.icon} size={18} color={active ? colors.primary : colors.textSecondary} />
                   <Text style={[styles.payMethodLabel, active && styles.payMethodLabelActive]}>{pm.label}</Text>
                   <Text style={styles.payMethodDesc} numberOfLines={1}>{pm.desc}</Text>
                 </TouchableOpacity>
@@ -404,15 +398,15 @@ const styles = StyleSheet.create({
 
   payMethodRow: { flexDirection: 'row', gap: 10 },
   payMethod: {
-    flex: 1, paddingVertical: 14, paddingHorizontal: 14,
-    borderWidth: 1.5, borderColor: colors.borderLight, borderRadius: 14,
-    backgroundColor: 'white', alignItems: 'flex-start', gap: 2,
+    flex: 1, paddingVertical: 9, paddingHorizontal: 11,
+    borderWidth: 1.5, borderColor: colors.borderLight, borderRadius: 12,
+    backgroundColor: 'white', alignItems: 'flex-start', gap: 1,
   },
   payMethodActive: { borderColor: colors.primary, backgroundColor: '#f4fbf7' },
-  radio: { position: 'absolute', top: 8, right: 8 },
-  payMethodLabel: { fontFamily: FONT[700], fontSize: 14, color: colors.textSecondary },
+  radio: { position: 'absolute', top: 7, right: 7 },
+  payMethodLabel: { fontFamily: FONT[700], fontSize: 13, color: colors.textSecondary },
   payMethodLabelActive: { color: colors.primaryDark },
-  payMethodDesc: { fontSize: 12, color: colors.textMuted },
+  payMethodDesc: { fontSize: 11, color: colors.textMuted },
 
   totalBox: { flexDirection: 'row', alignItems: 'center', marginTop: 4, padding: 16, borderRadius: 16, backgroundColor: colors.primaryLight, borderWidth: 1, borderColor: '#bfe8d1' },
   totalKicker: { fontFamily: FONT[700], fontSize: 12, color: '#15803d', letterSpacing: 0.5 },

@@ -12,7 +12,7 @@ import { colors, FONT, HERO_IMAGE, shadow } from '../theme';
 import Picker from '../components/Picker';
 import DateField, { todayIso, tomorrowIso } from '../components/DateField';
 import { Text } from '../components/Typography';
-import Logo from '../components/Logo';
+import { STATUS_META } from '../utils/bookingStatus';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
 
 const TO_COLOR = '#e8590c';
@@ -42,6 +42,7 @@ export default function HomeScreen({ navigation }) {
   const [upcomingCount, setUpcomingCount] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
+  const [nextBooking, setNextBooking] = useState(null);
 
   useEffect(() => {
     listProvinces()
@@ -60,6 +61,11 @@ export default function HomeScreen({ navigation }) {
         setUpcomingCount(all.filter((b) => UPCOMING_STATUSES.includes(b.status)).length);
         setCompletedCount(all.filter((b) => b.status === 'COMPLETED').length);
         setTotalCount(all.length);
+        const now = Date.now();
+        const upcoming = all
+          .filter((b) => UPCOMING_STATUSES.includes(b.status) && b.tripDeparture && new Date(b.tripDeparture).getTime() > now)
+          .sort((a, b) => a.tripDeparture.localeCompare(b.tripDeparture));
+        setNextBooking(upcoming[0] || null);
       })
       .catch(() => {});
   }, []);
@@ -126,7 +132,6 @@ export default function HomeScreen({ navigation }) {
           <View style={styles.heroOverlay} />
           <View style={styles.heroTop}>
             <View>
-              <Logo size="sm" />
               <Text style={styles.greeting}>Xin chào, {user?.fullName || 'bạn'}</Text>
             </View>
             <TouchableOpacity
@@ -137,7 +142,7 @@ export default function HomeScreen({ navigation }) {
             </TouchableOpacity>
           </View>
           <Text style={styles.heroTitle}>Bạn muốn đi đâu?</Text>
-          <Text style={styles.heroSubtitle}>Tìm xe ghép liên tỉnh theo ngày và điểm đón trả.</Text>
+          <Text style={styles.heroSubtitle}>Tìm chuyến xe ghép đưa đón tận nơi nhanh chóng, an toàn.</Text>
           <LinearGradient pointerEvents="none" colors={['rgba(247,250,249,0)', colors.bg]} style={styles.heroFade} />
         </ImageBackground>
 
@@ -148,17 +153,36 @@ export default function HomeScreen({ navigation }) {
           <Stat icon="ticket-confirmation-outline" value={String(totalCount)} label="Tổng đặt chỗ" />
         </View> */}
 
+        {!!nextBooking && (
+          <View style={styles.panel}>
+            <View style={styles.sectionHeading}>
+              <Text style={styles.panelTitle}>Chuyến đi sắp tới</Text>
+              <TouchableOpacity style={styles.refreshButton} onPress={() => navigation.navigate('MyBookingsTab', { screen: 'MyBookings' })}>
+                <Text style={styles.refreshLink}>Xem tất cả</Text>
+              </TouchableOpacity>
+            </View>
+            <UpcomingCard
+              booking={nextBooking}
+              onPress={() => navigation.navigate('MyBookingsTab', {
+                screen: 'BookingDetail',
+                params: { bookingId: nextBooking.id, booking: nextBooking },
+                initial: false,
+              })}
+            />
+          </View>
+        )}
+
         {/* Search panel */}
-        <View style={styles.panel}>
+        <View style={[styles.panel, !!nextBooking && styles.panelSecond]}>
           <View style={styles.panelHeading}>
             <Text style={styles.panelTitle}>Tìm chuyến xe ghép</Text>
-            <Text style={styles.panelHint}>Chỉ cần chọn tỉnh, khu vực là tùy chọn</Text>
+            {/* <Text style={styles.panelHint}>Chỉ cần chọn tỉnh, khu vực là tùy chọn</Text> */}
           </View>
 
+          <View style={styles.pairRow}>
           <PickerField
-            icon="map-marker"
-            tone="from"
-            label="TỈNH ĐÓN"
+            style={styles.pairItem}
+            label="TỈNH THÀNH ĐÓN"
             title="Chọn tỉnh/thành phố đón"
             recentKey="from"
             sectionTitle="Tất cả tỉnh/thành phố"
@@ -171,10 +195,9 @@ export default function HomeScreen({ navigation }) {
             placeholder="Chọn tỉnh/thành phố đón"
           />
           <PickerField
-            icon="map-marker-radius"
-            tone="from"
-            label="KHU VỰC ĐÓN (không bắt buộc)"
-            title="Chọn khu vực đón"
+            style={styles.pairItem}
+            label="XÃ/PHƯỜNG ĐÓN"
+            title="Chọn xã/phường đón"
             sectionTitle="Khu vực"
             value={pickupWardId}
             options={pickupWards.length ? [{ id: '', name: 'Tất cả khu vực' }, ...pickupWards] : []}
@@ -184,11 +207,12 @@ export default function HomeScreen({ navigation }) {
             onSelect={(id) => { setPickupWardId(id); setPickerOpen(null); }}
             placeholder="Tất cả khu vực"
           />
+          </View>
           <View style={styles.routeGap} />
+          <View style={styles.pairRow}>
           <PickerField
-            icon="map-marker"
-            tone="to"
-            label="TỈNH TRẢ"
+            style={styles.pairItem}
+            label="TỈNH THÀNH TRẢ"
             title="Chọn tỉnh/thành phố trả"
             recentKey="to"
             sectionTitle="Tất cả tỉnh/thành phố"
@@ -201,10 +225,9 @@ export default function HomeScreen({ navigation }) {
             placeholder="Chọn tỉnh/thành phố trả"
           />
           <PickerField
-            icon="map-marker-radius"
-            tone="to"
-            label="KHU VỰC TRẢ (không bắt buộc)"
-            title="Chọn khu vực trả"
+            style={styles.pairItem}
+            label="XÃ/PHƯỜNG TRẢ"
+            title="Chọn xã/phường trả"
             sectionTitle="Khu vực"
             value={dropoffWardId}
             options={dropoffWards.length ? [{ id: '', name: 'Tất cả khu vực' }, ...dropoffWards] : []}
@@ -214,6 +237,7 @@ export default function HomeScreen({ navigation }) {
             onSelect={(id) => { setDropoffWardId(id); setPickerOpen(null); }}
             placeholder="Tất cả khu vực"
           />
+          </View>
 
           <View style={[styles.selectRow, styles.dateRow]}>
             <MaterialCommunityIcons name="calendar-month-outline" size={18} color={colors.primaryAccent} style={styles.rowIcon} />
@@ -265,7 +289,7 @@ export default function HomeScreen({ navigation }) {
             </View>
           ) : (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyStrong}>Chưa có chuyến xe đang mở</Text>
+              {/* <Text style={styles.emptyStrong}>Chưa có chuyến xe đang mở</Text> */}
               <Text style={styles.emptySpan}>Hãy chọn điểm đi và điểm đến để tìm chuyến phù hợp.</Text>
             </View>
           )}
@@ -285,12 +309,11 @@ function Stat({ icon, value, label, accent }) {
   );
 }
 
-function PickerField({ icon, tone = 'from', label, title, recentKey, sectionTitle, value, options, isOpen, onOpenMenu, onCloseMenu, onSelect, placeholder }) {
+function PickerField({ style, label, title, recentKey, sectionTitle, value, options, isOpen, onOpenMenu, onCloseMenu, onSelect, placeholder }) {
   return (
-    <View style={[styles.selectRow, isOpen && styles.selectRowActive]}>
-      <MaterialCommunityIcons name={icon} size={18} color={tone === 'to' ? TO_COLOR : colors.primaryAccent} style={styles.rowIcon} />
-      <View style={styles.fieldCopy}>
-        <Text style={styles.fieldLabel}>{label}</Text>
+    <View style={style}>
+      <Text style={styles.pickerLabel}>{label}</Text>
+      <View style={[styles.pickerBox, isOpen && styles.selectRowActive]}>
         <Picker
           value={value}
           options={options}
@@ -393,7 +416,70 @@ function renderHeroAvatar(user) {
   );
 }
 
+function UpcomingCard({ booking: b, onPress }) {
+  const meta = STATUS_META[b.status] || { label: b.status, bg: colors.pendingBg, fg: '#92400e', icon: 'information-outline' };
+  const [date, time] = (b.tripDeparture || '').split('T');
+  const [, month, day] = (date || '').split('-');
+  const pickup = [b.pickupWardName, shortProvinceName(b.tripStartProvince)].filter(Boolean).join(', ');
+  const dropoff = [b.dropoffWardName, shortProvinceName(b.tripEndProvince)].filter(Boolean).join(', ');
+  const price = `${new Intl.NumberFormat('vi-VN').format(b.totalAmount || 0)} đ`;
+  return (
+    <TouchableOpacity style={styles.upcomingCard} activeOpacity={0.85} onPress={onPress}>
+      <View style={styles.upcomingTop}>
+        <View style={styles.upcomingTime}>
+          <Text style={styles.upcomingHour}>{(time || '').substring(0, 5)}</Text>
+          <Text style={styles.upcomingDate}>{day}/{month}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+          <View style={styles.upcomingLine}>
+            <MaterialCommunityIcons name="map-marker" size={15} color={colors.primary} />
+            <Text style={styles.upcomingText} numberOfLines={2}><Text style={styles.upcomingKey}>Điểm đón: </Text>{pickup || '—'}</Text>
+          </View>
+          <View style={styles.upcomingLine}>
+            <MaterialCommunityIcons name="map-marker" size={15} color={TO_COLOR} />
+            <Text style={styles.upcomingText} numberOfLines={2}><Text style={styles.upcomingKey}>Điểm đến: </Text>{dropoff || '—'}</Text>
+          </View>
+        </View>
+      </View>
+      <View style={styles.upcomingMetrics}>
+        <View style={styles.upcomingMetric}>
+          <MaterialCommunityIcons name="seat-passenger" size={16} color={colors.textMuted} />
+          <Text style={styles.upcomingMetricText}>{b.seatCount ?? 1} ghế</Text>
+        </View>
+        <Text style={styles.upcomingPrice}>{price}</Text>
+      </View>
+      <View style={styles.upcomingBottom}>
+        <View style={[styles.upcomingBadge, { backgroundColor: meta.bg }]}>
+          <MaterialCommunityIcons name={meta.icon} size={13} color={meta.fg} />
+          <Text style={[styles.upcomingBadgeText, { color: meta.fg }]}>{meta.label}</Text>
+        </View>
+        <View style={styles.upcomingLink}>
+          <Text style={styles.upcomingLinkText}>Xem chi tiết</Text>
+          <MaterialCommunityIcons name="chevron-right" size={18} color={colors.primaryAccent} />
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
+  upcomingCard: { marginTop: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.borderMuted, backgroundColor: colors.surfaceMuted },
+  upcomingTop: { flexDirection: 'row', gap: 12 },
+  upcomingTime: { width: 64, paddingVertical: 8, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
+  upcomingHour: { fontSize: 17, fontFamily: FONT[800], color: colors.primaryAccent },
+  upcomingDate: { marginTop: 2, fontSize: 12, fontFamily: FONT[600], color: colors.textSecondary },
+  upcomingLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
+  upcomingText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.textSecondary },
+  upcomingKey: { fontFamily: FONT[700], color: colors.text },
+  upcomingMetrics: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border },
+  upcomingMetric: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  upcomingMetricText: { fontSize: 13, fontFamily: FONT[600], color: colors.textDark },
+  upcomingPrice: { fontSize: 15, fontFamily: FONT[800], color: colors.success },
+  upcomingBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+  upcomingBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  upcomingBadgeText: { fontSize: 12, fontFamily: FONT[700] },
+  upcomingLink: { flexDirection: 'row', alignItems: 'center' },
+  upcomingLinkText: { fontSize: 13, fontFamily: FONT[700], color: colors.primaryAccent },
   container: { flex: 1, backgroundColor: colors.bg },
   hero: { minHeight: 240, padding: 18, paddingBottom: 56, justifyContent: 'flex-start' },
   heroOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.heroOverlay },
@@ -426,15 +512,18 @@ const styles = StyleSheet.create({
 
   selectRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surfaceMuted },
   selectRowActive: { borderColor: colors.primary, backgroundColor: 'white' },
+  pickerLabel: { marginBottom: 6, fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.3 },
+  pickerBox: { justifyContent: 'center', minHeight: 46, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surfaceMuted },
   dateRow: { marginTop: 4, marginBottom: 8 },
   iconBadge: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   iconBadgeFrom: { backgroundColor: colors.primaryFaintest },
   iconBadgeTo: { backgroundColor: '#fff1e8' },
   rowIcon: { width: 24, textAlign: 'center' },
   fieldCopy: { flex: 1, marginLeft: 8 },
-  fieldLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 0.3 },
 
   routeGap: { height: 8 },
+  pairRow: { flexDirection: 'row', gap: 8 },
+  pairItem: { flex: 1, minWidth: 0 },
   routeDividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
   routeDividerIcon: { width: 26, height: 26, borderRadius: 13, marginHorizontal: 8, borderWidth: 1, borderColor: colors.borderMuted, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
 

@@ -277,7 +277,7 @@ public class TripService {
             if (b.getStatus() == BookingStatus.CONFIRMED) {
                 realtimeService.notifyUser(b.getCustomer(), NotificationType.TRIP_STARTED,
                     "Tài xế đã bắt đầu chuyến đi",
-                    NotificationService.routeOf(trip) + " · mã " + b.getBookingCode(),
+                    NotificationService.tripLine(trip) + "\nHãy chuẩn bị sẵn sàng tại điểm đón.",
                     b.getId(), tripId, "booking:" + b.getId() + ":TRIP_STARTED");
                 continue;
             }
@@ -375,12 +375,11 @@ public class TripService {
         if (!cancellable || !trip.getDepartureTime().isBefore(deadline)) {
             return false;
         }
-        cancelTripAndBookings(trip, "Hệ thống tự huỷ do tài xế không bắt đầu chuyến sau "
-                + graceMinutes + " phút kể từ giờ khởi hành");
+        cancelTripAndBookings(trip, "Tài xế không bắt đầu chuyến đúng giờ");
         realtimeService.notifyUser(trip.getDriver(), NotificationType.TRIP_CANCELED,
                 "Chuyến đi đã bị tự động huỷ",
-                NotificationService.routeOf(trip) + " · " + NotificationService.timeOf(trip)
-                + "\nBạn chưa bắt đầu chuyến sau " + graceMinutes + " phút kể từ giờ khởi hành.",
+                NotificationService.tripLine(trip)
+                + "\nBạn chưa bắt đầu chuyến sau " + graceMinutes + " phút.",
                 null, tripId, "trip:" + tripId + ":AUTO_CANCELED");
         return true;
     }

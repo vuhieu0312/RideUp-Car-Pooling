@@ -64,8 +64,11 @@ Mở `application-local.yml` và sửa tối thiểu:
 | `spring.datasource.username` / `password` | Tài khoản MySQL của bạn |
 | `app.jwt.secret` | Chuỗi bí mật **≥ 32 ký tự** (thiếu là backend không khởi động) |
 | `stripe.*` | Khoá Stripe **test mode** – bỏ qua nếu chỉ test thanh toán tiền mặt |
+| `supabase.url` / `service-key` | Project URL và **Secret key** (`sb_secret_...`) của project Supabase RideUp – xin người quản lý project, **không gửi qua nhóm chat công khai**. Thiếu thì upload ảnh (đăng ký tài xế, avatar, ảnh xe, bằng chứng report) sẽ lỗi |
 
 `application-local.yml` đã nằm trong `.gitignore`, **không commit** file này.
+
+Ảnh upload lưu trên **Supabase Storage**, không còn lưu ở thư mục `rideup-backend/uploads/`. Project cần 2 bucket: `public-images` (*Public* bật – avatar, ảnh xe, app hiển thị thẳng bằng URL) và `private-docs` (*Public* tắt – CCCD, GPLX, cà vẹt, bằng chứng report; app tải qua `GET /api/uploads/<tên file>`, backend kiểm tra quyền rồi mới lấy ảnh từ Supabase).
 
 ## 4. Chạy backend
 
@@ -205,6 +208,7 @@ Nâng cấp từ bản cũ: hoa hồng và hạn mức nợ trước đây lưu 
 27. `fix-system-config-version.sql` (cấu hình hệ thống: gán version = 0 cho dòng system_config tạo trước khi có cột version, nếu không admin lưu cấu hình sẽ báo "Thiếu phiên bản cấu hình"; backend mới tự sửa khi khởi động nên chỉ cần chạy tay khi muốn đặt cột NOT NULL)
 28. `migrate-wallet-to-debt.sql` (**tắt backend rồi chạy TRƯỚC khi chạy backend mới**: đổi "ví hoa hồng" thành "công nợ hoa hồng" — đổi tên bảng `wallet_transaction` → `debt_transaction`, cột `balance_after` → `debt_after`, `driver.wallet_balance` → `debt_amount`, đảo dấu để số nợ là số dương, đổi giao dịch `DEPOSIT` cũ thành `DEBT_PAYMENT`, xoá cột `system_config.min_deposit_vnd`. Nếu lỡ chạy backend mới trước, xem ghi chú đầu script)
 29. `add-driver-cccd-unique.sql` (mỗi CCCD chỉ thuộc 1 tài xế: chạy câu SELECT kiểm tra trùng trước, xử lý xong mới thêm unique `uk_driver_cccd`; nếu DB không có CCCD trùng thì backend mới cũng tự thêm khi khởi động)
+30. `upload-images-to-supabase.ps1` rồi `move-public-images-to-supabase.sql` (chuyển ảnh cũ trong `rideup-backend/uploads/` lên Supabase: script PowerShell đẩy file lên 2 bucket theo `supabase.*` trong `application-local.yml`, xong chạy file SQL để đổi `app_user.avatar_url` và `vehicle.vehicle_image` sang URL public. Ảnh giấy tờ giữ nguyên đường dẫn `/uploads/...`)
 
 Sau đó chạy lại backend. Muốn làm sạch hoàn toàn: `DROP DATABASE rideup;` rồi làm lại từ Bước 1.
 

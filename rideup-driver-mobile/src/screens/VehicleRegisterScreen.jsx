@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { registerVehicle, resubmitVehicle } from '../api/api';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import VehicleFormFields from '../components/VehicleFormFields';
 import { colors, FONT, shadow } from '../theme';
 import { validateVehicle, vehiclePayload, vehicleToForm } from '../utils/driverForm';
 
 export default function VehicleRegisterScreen({ navigation, route }) {
-  const insets = useSafeAreaInsets();
   const editing = route?.params?.vehicle;
   const changing = route?.params?.changing;
   const [form, setForm] = useState(vehicleToForm(editing));
@@ -43,13 +41,8 @@ export default function VehicleRegisterScreen({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.title} numberOfLines={1}>{title}</Text>
-      </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 32 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScreenHeader title={title} onBack={() => navigation.goBack()} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 32 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!!editing?.rejectionReason && (
           <View style={[styles.notice, styles.noticeRed]}>
             <Text style={[styles.noticeText, { color: '#991b1b' }]}>Lý do bị từ chối: {editing.rejectionReason}</Text>

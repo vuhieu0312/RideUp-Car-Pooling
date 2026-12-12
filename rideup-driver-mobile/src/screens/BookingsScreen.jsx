@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DeviceEventEmitter, FlatList, Linking, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   confirmBooking,
   confirmCashReceived,
@@ -18,6 +17,7 @@ import BookingMap from '../components/BookingMap';
 import AuthAvatarImage from '../components/AuthAvatarImage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import { useDialog } from '../components/AppDialog';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
 import { NOTIFICATIONS_CHANGED } from '../hooks/useUnreadNotifications';
@@ -48,7 +48,6 @@ const CHAT_CLOSED_STATUSES = ['COMPLETED', 'CANCELLED_BY_USER', 'CANCELLED_BY_DR
 export default function BookingsScreen({ navigation, route }) {
   const dialog = useDialog();
   const tripId = route.params.tripId;
-  const insets = useSafeAreaInsets();
   const [bookings, setBookings] = useState([]);
   const [conversationByBooking, setConversationByBooking] = useState({});
   const [chatUnread, setChatUnread] = useState(new Set());
@@ -200,20 +199,15 @@ export default function BookingsScreen({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.heading, { paddingTop: insets.top + 16 }]}>
-        <TouchableOpacity
-          onPress={() => navigation.navigate('AllTrips')}
-          style={[styles.refreshBtn, { marginRight: 10 }]}
-        >
-          <MaterialCommunityIcons name="arrow-left" size={18} color={colors.primaryAccent} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Danh sách yêu cầu đặt chỗ</Text>
-        </View>
-        <TouchableOpacity onPress={() => { setRefreshing(true); load(); }} style={styles.refreshBtn}>
-          <MaterialCommunityIcons name="refresh" size={18} color={colors.primaryAccent} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Danh sách yêu cầu đặt chỗ"
+        onBack={() => navigation.navigate('AllTrips')}
+        right={(
+          <TouchableOpacity onPress={() => { setRefreshing(true); load(); }} style={styles.refreshBtn}>
+            <MaterialCommunityIcons name="refresh" size={18} color={colors.primaryAccent} />
+          </TouchableOpacity>
+        )}
+      />
 
       <View style={styles.sectionTabs}>
         {[
@@ -327,7 +321,7 @@ export default function BookingsScreen({ navigation, route }) {
           };
           const payMeta = PAY_META[b.paymentStatus] || { icon: 'wallet-outline', label: b.paymentStatus || '—' };
           const isCash = b.paymentMethod === 'CASH';
-          const payText = isCash ? 'Tiền mặt' : `Thẻ quốc tế (Stripe) · ${payMeta.label}`;
+          const payText = isCash ? 'Tiền mặt' : `Thẻ (Stripe) · ${payMeta.label}`;
           const avatarUrl = resolveMediaUrl(b.userAvatar);
           return (
             <View style={styles.card}>

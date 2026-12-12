@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createTrip, listMyVehicles, listProvinces, listWards } from '../api/api';
 import { colors, FONT, shadow, typography } from '../theme';
 import WardMultiPicker from '../components/WardMultiPicker';
@@ -9,11 +8,11 @@ import FullScreenPicker from '../components/FullScreenPicker';
 import DateField from '../components/DateField';
 import TimeField from '../components/TimeField';
 import { Text, TextInput } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 
 const shortProvinceName = (name) => (name || '').replace(/^(Thành phố|Tỉnh)\s+/i, '').trim();
 
 export default function TripCreateScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
   const [provinces, setProvinces] = useState([]);
   const [pickupWards, setPickupWards] = useState([]);
   const [dropoffWards, setDropoffWards] = useState([]);
@@ -130,15 +129,7 @@ export default function TripCreateScreen({ navigation }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>Tạo chuyến xe</Text>
-          <Text style={styles.headerSubtitle}>Thêm chuyến xe vào lịch trình</Text>
-        </View>
-      </View>
+      <ScreenHeader title="Tạo chuyến xe" subtitle="Thêm chuyến xe vào lịch trình" onBack={() => navigation.goBack()} />
 
       <ScrollView
         contentContainerStyle={styles.content}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Avatar } from 'react-native-paper';
+import { isPublicMediaUrl } from '../api/api';
 
 // ảnh /uploads cần JWT mà <Image uri> không gửi được header → tải bằng fetch kèm token rồi đổi sang data URI
 export default function AuthAvatarImage({ size, uri, fallback }) {
@@ -10,6 +11,10 @@ export default function AuthAvatarImage({ size, uri, fallback }) {
   useEffect(() => {
     if (!uri) return undefined;
     let alive = true;
+    if (isPublicMediaUrl(uri)) {
+      setDataUri(uri);
+      return undefined;
+    }
     setDataUri(null);
     (async () => {
       try {

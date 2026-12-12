@@ -3,7 +3,7 @@ import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
-import { resolveMediaUrl } from '../api/api';
+import { isPublicMediaUrl, resolveMediaUrl } from '../api/api';
 import { compressImage } from '../utils/compressImage';
 import { colors, FONT } from '../theme';
 import { Text } from './Typography';
@@ -13,11 +13,16 @@ export default function ImagePickField({ label, file, existingPath, onChange }) 
 
   useEffect(() => {
     if (!existingPath) return undefined;
+    const url = resolveMediaUrl(existingPath);
+    if (isPublicMediaUrl(url)) {
+      setExistingUri(url);
+      return undefined;
+    }
     let alive = true;
     (async () => {
       try {
         const token = await AsyncStorage.getItem('accessToken');
-        const res = await fetch(resolveMediaUrl(existingPath), {
+        const res = await fetch(url, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (!res.ok) return;
