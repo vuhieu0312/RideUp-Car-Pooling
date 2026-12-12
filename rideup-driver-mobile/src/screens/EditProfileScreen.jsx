@@ -144,10 +144,10 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
-  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  title: { flex: 1, fontFamily: FONT[700], fontSize: 20, color: colors.text },
 
   content: { paddingBottom: 40 },
-  card: { marginHorizontal: 14, marginTop: 4, padding: 16, borderRadius: 20, backgroundColor: 'white', ...shadow(6, 0.1, 18) },
+  card: { marginHorizontal: 14, marginTop: 4, padding: 16, borderRadius: 16, backgroundColor: 'white', ...shadow(6, 0.1, 18) },
   label: { fontFamily: FONT[600], marginBottom: 6, fontSize: 13, color: colors.textSecondary },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 14, backgroundColor: colors.surfaceMuted },
   fieldLocked: { backgroundColor: '#f1f4f3', borderColor: '#e6ecea' },
@@ -164,6 +164,6 @@ const styles = StyleSheet.create({
   errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginHorizontal: 14, marginTop: 14, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#f2cccc', backgroundColor: colors.dangerLightBg },
   errorText: { flex: 1, color: colors.danger, fontSize: 13 },
 
-  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 14, marginTop: 20, paddingVertical: 15, borderRadius: 16, backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 14, marginTop: 20, paddingVertical: 15, borderRadius: 16, backgroundColor: colors.primary },
   saveText: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
 });

@@ -3,8 +3,8 @@ package com.rideup.controller;
 import com.rideup.exception.ApiResponse;
 import com.rideup.dto.request.DriverRejectRequest;
 import com.rideup.dto.request.UpdateAccountStatusRequest;
-import com.rideup.dto.request.UpdateCommissionRequest;
-import com.rideup.dto.request.UpdateDebtLimitRequest;
+import com.rideup.dto.request.UpdateSystemConfigRequest;
+import com.rideup.dto.response.SystemConfigResponse;
 import com.rideup.dto.response.AdminUserResponse;
 import com.rideup.dto.response.DriverDetailResponse;
 import com.rideup.dto.response.DriverResponse;
@@ -13,6 +13,7 @@ import com.rideup.dto.response.AdminDashboardStats;
 import com.rideup.enums.DriverStatus;
 import com.rideup.enums.Role;
 import com.rideup.service.AdminService;
+import com.rideup.service.SystemConfigService;
 import com.rideup.service.VehicleService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -32,7 +33,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/admin")
@@ -43,6 +43,7 @@ public class AdminController {
 
     AdminService adminService;
     VehicleService vehicleService;
+    SystemConfigService configService;
 
     @GetMapping("/stats")
     public ApiResponse<AdminDashboardStats> stats() {
@@ -146,32 +147,17 @@ public class AdminController {
         return ApiResponse.success("Đã mở khóa tài khoản", null);
     }
 
-    @GetMapping("/settings/commission")
-    public ApiResponse<Map<String, Integer>> getCommission() {
-        return ApiResponse.success(Map.of("percent", adminService.getCommissionPercent()));
+    @GetMapping("/config")
+    public ApiResponse<SystemConfigResponse> getConfig() {
+        return ApiResponse.success(configService.getResponse());
     }
 
-    @PutMapping("/settings/commission")
-    public ApiResponse<Map<String, Integer>> updateCommission(
-        @Valid @RequestBody UpdateCommissionRequest req,
+    @PutMapping("/config")
+    public ApiResponse<SystemConfigResponse> updateConfig(
+        @Valid @RequestBody UpdateSystemConfigRequest req,
         Authentication auth
     ) {
-        int percent = adminService.updateCommissionPercent(req.getPercent(), currentUserId(auth));
-        return ApiResponse.success("Đã cập nhật hoa hồng", Map.of("percent", percent));
-    }
-
-    @GetMapping("/settings/debt-limit")
-    public ApiResponse<Map<String, Long>> getDebtLimit() {
-        return ApiResponse.success(Map.of("limit", adminService.getDebtLimit()));
-    }
-
-    @PutMapping("/settings/debt-limit")
-    public ApiResponse<Map<String, Long>> updateDebtLimit(
-        @Valid @RequestBody UpdateDebtLimitRequest req,
-        Authentication auth
-    ) {
-        long limit = adminService.updateDebtLimit(req.getLimit(), currentUserId(auth));
-        return ApiResponse.success("Đã cập nhật hạn mức nợ", Map.of("limit", limit));
+        return ApiResponse.success("Đã cập nhật cấu hình", configService.update(req, currentUserId(auth)));
     }
 
     private String currentUserId(Authentication auth) {

@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     marginRight: 12
   },
   headingText: { flex: 1 },
-  kicker: { fontFamily: FONT[700], fontSize: 9, color: colors.primaryAccent, letterSpacing: 0.8 },
+  kicker: { fontFamily: FONT[600], fontSize: 11, color: colors.primaryAccent, letterSpacing: 0.6 },
   title: { fontFamily: FONT[700], fontSize: 23, color: colors.text, marginTop: 2 },
   refresh: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20 },

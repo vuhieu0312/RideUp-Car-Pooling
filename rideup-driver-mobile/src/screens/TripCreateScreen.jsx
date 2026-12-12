@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
 
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: colors.bg },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
-  headerTitle: { fontFamily: FONT[800], color: colors.text, fontSize: 20 },
+  headerTitle: { fontFamily: FONT[700], color: colors.text, fontSize: 20 },
   headerSubtitle: { color: colors.textSubtle, fontSize: 12, marginTop: 1 },
 
   content: { padding: 14, paddingBottom: 100 },
@@ -328,6 +328,6 @@ const styles = StyleSheet.create({
   priceUnit: { fontSize: 13, color: colors.textSubtle },
 
   error: { marginBottom: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#f2cccc', backgroundColor: colors.dangerLightBg, color: colors.danger, fontSize: 13 },
-  submit: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4, paddingVertical: 14, borderRadius: 14, backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  submit: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4, paddingVertical: 14, borderRadius: 14, backgroundColor: colors.primary },
   submitLabel: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
 });

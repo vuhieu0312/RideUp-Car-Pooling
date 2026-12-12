@@ -174,7 +174,7 @@ export default function AccountScreen({ navigation }) {
 
         <View style={[styles.card, { marginTop: 14 }]}>
           <MenuItem icon="account-edit-outline" label="Sửa thông tin" onPress={() => navigation.navigate('EditProfile', { profile })} />
-          <MenuItem icon="wallet-outline" label="Ví & công nợ" onPress={() => navigation.navigate('Payout')} />
+          <MenuItem icon="cash-clock" label="Công nợ & nhận tiền" onPress={() => navigation.navigate('Payout')} />
           <MenuItem icon="lock-outline" label="Đổi mật khẩu" onPress={() => navigation.navigate('ChangePassword')} last />
         </View>
 
@@ -230,9 +230,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
-  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  title: { flex: 1, fontFamily: FONT[700], fontSize: 20, color: colors.text },
 
-  profileCard: { marginHorizontal: 14, marginTop: 4, paddingTop: 18, paddingBottom: 16, paddingHorizontal: 16, borderRadius: 20, backgroundColor: 'white', alignItems: 'center', ...shadow(6, 0.1, 18) },
+  profileCard: { marginHorizontal: 14, marginTop: 4, paddingTop: 18, paddingBottom: 16, paddingHorizontal: 16, borderRadius: 16, backgroundColor: 'white', alignItems: 'center', ...shadow(6, 0.1, 18) },
   avatarRing: { padding: 4, borderRadius: 54, backgroundColor: 'white', ...shadow(3, 0.12, 8) },
   cameraBtn: {
     position: 'absolute', right: 2, bottom: 2,
@@ -240,18 +240,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
     borderWidth: 3, borderColor: 'white',
   },
-  name: { fontFamily: FONT[800], marginTop: 12, fontSize: 20, color: colors.text },
+  name: { fontFamily: FONT[700], marginTop: 12, fontSize: 20, color: colors.text },
   emailChip: { marginTop: 4 },
   emailText: { fontSize: 14, color: colors.textSubtle },
 
   statsRow: { flexDirection: 'row', alignSelf: 'stretch', marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#edf3f1' },
   statItem: { flex: 1, alignItems: 'center' },
   statDivider: { width: 1, backgroundColor: '#edf3f1' },
-  statValue: { fontFamily: FONT[800], fontSize: 22, color: colors.text },
+  statValue: { fontFamily: FONT[700], fontSize: 22, color: colors.text },
   statLabel: { fontFamily: FONT[600], marginTop: 1, fontSize: 12, color: colors.textSubtle },
 
   sectionLabel: { fontFamily: FONT[700], marginTop: 22, marginBottom: 8, marginHorizontal: 18, fontSize: 14, color: colors.textDark },
-  card: { marginHorizontal: 14, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },
+  card: { marginHorizontal: 14, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: '#edf3f1' },
   rowLabel: { fontFamily: FONT[500], fontSize: 12, color: colors.textSubtle },
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   menuLabel: { flex: 1, fontFamily: FONT[600], fontSize: 15, color: colors.textDark },
 
   vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  vehiclePlate: { fontFamily: FONT[800], fontSize: 17, color: colors.text, letterSpacing: 0.5 },
+  vehiclePlate: { fontFamily: FONT[700], fontSize: 17, color: colors.text, letterSpacing: 0.5 },
   vehicleMeta: { fontSize: 13, color: colors.textSubtle, marginTop: 2 },
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   statusText: { fontFamily: FONT[700], fontSize: 11 },

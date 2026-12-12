@@ -1,12 +1,15 @@
 package com.rideup.service;
 
-import com.rideup.config.PlatformFee;
 import com.rideup.entity.Booking;
+import com.rideup.entity.DriverPayout;
 import com.rideup.entity.Payment;
 import com.rideup.enums.BookingStatus;
 import com.rideup.enums.PaymentMethod;
 import com.rideup.enums.PaymentStatus;
+import com.rideup.enums.DebtTransactionType;
+import com.rideup.repository.DriverPayoutRepository;
 import com.rideup.repository.PaymentRepository;
+import com.rideup.repository.DebtTransactionRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -18,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +40,9 @@ public class DriverEarningsService {
     private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("MM/yyyy");
 
     final PaymentRepository paymentRepository;
-    final PlatformFee platformFee;
+    final DriverPayoutRepository payoutRepository;
+    final DebtTransactionRepository debtTransactionRepository;
+    final CommissionService commissionService;
 
     public record Bucket(String label, BigDecimal gross, BigDecimal fee, BigDecimal net, int bookings) {}
 
@@ -75,13 +81,24 @@ public class DriverEarningsService {
                 driverUserId, BookingStatus.COMPLETED,
                 List.of(PaymentStatus.VOIDED, PaymentStatus.VOID_FAILED, PaymentStatus.FAILED),
                 thisMonth.minusMonths(MONTHS - 1).atDay(1).atStartOfDay());
+        Map<String, BigDecimal> stripeFees = new HashMap<>();
+        for (DriverPayout dp : payoutRepository.findByPaymentIdIn(payments.stream().map(Payment::getId).toList())) {
+            stripeFees.put(dp.getPayment().getId(), dp.getCommissionAmount());
+        }
+        Map<String, BigDecimal> cashFees = new HashMap<>();
+        for (Object[] row : debtTransactionRepository.findAmountsByBookingIds(DebtTransactionType.COMMISSION,
+                payments.stream().map(p -> p.getBooking().getId()).toList())) {
+            cashFees.put((String) row[0], (BigDecimal) row[1]);
+        }
+
         for (Payment p : payments) {
             Booking b = p.getBooking();
             BigDecimal gross = p.getAmount() != null ? p.getAmount() : b.getTotalAmount();
             if (gross == null) continue;
 
             boolean stripe = p.getMethod() == PaymentMethod.STRIPE;
-            BigDecimal fee = p.getCommissionAmount() != null ? p.getCommissionAmount() : platformFee.of(gross);
+            BigDecimal fee = stripe ? stripeFees.get(p.getId()) : cashFees.get(b.getId());
+            if (fee == null) fee = commissionService.of(gross, commissionService.percentOf(b.getTrip()));
             LocalDate day = b.getTrip().getDepartureTime().toLocalDate();
 
             total.add(gross, fee);
@@ -98,6 +115,6 @@ public class DriverEarningsService {
             byDay.get(today).net(), byMonth.get(thisMonth).net(),
             byDay.entrySet().stream().map(e -> e.getValue().bucket(e.getKey().format(DAY_FMT))).toList(),
             byMonth.entrySet().stream().map(e -> e.getValue().bucket(e.getKey().format(MONTH_FMT))).toList(),
-            platformFee.getPercent());
+            commissionService.getPercent());
     }
 }

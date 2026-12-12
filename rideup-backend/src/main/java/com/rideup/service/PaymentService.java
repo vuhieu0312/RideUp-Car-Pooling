@@ -55,7 +55,7 @@ public class PaymentService {
     final RedisTemplate<String, Object> redisTemplate;
     final RealtimeService realtimeService;
     final StripeConnectService stripeConnectService;
-    final WalletService walletService;
+    final DebtService debtService;
     final PlatformTransactionManager transactionManager;
 
     @Value("${stripe.currency-code:vnd}")
@@ -451,7 +451,7 @@ public class PaymentService {
     private void handleCheckoutSessionCompleted(Event event) {
         Object obj = eventObject(event);
         if (obj instanceof Session session && "paid".equals(session.getPaymentStatus())) {
-            walletService.creditFromSession(session);
+            debtService.creditFromSession(session);
         }
     }
 
@@ -493,8 +493,8 @@ public class PaymentService {
 
     protected void handlePaymentIntentSucceeded(Event event) {
         PaymentIntent intent = (PaymentIntent) eventObject(event);
-        if (WalletService.isDeposit(intent.getMetadata())) {
-            walletService.creditFromIntent(intent);
+        if (DebtService.isDebtPayment(intent.getMetadata())) {
+            debtService.creditFromIntent(intent);
             return;
         }
         String paymentId = intent.getMetadata().get("paymentId");

@@ -40,7 +40,7 @@ export function Avatar({ label, icon, color = accent.blue, size = 40 }) {
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: color + '22' }]}>
       {icon
         ? <MaterialCommunityIcons name={icon} size={size * 0.5} color={color} />
-        : <Text style={{ fontFamily: FONT[800], fontSize: size * 0.42, color }}>{label}</Text>}
+        : <Text style={{ fontFamily: FONT[700], fontSize: size * 0.42, color }}>{label}</Text>}
     </View>
   );
 }
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' },
   panel: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, marginBottom: 12, ...shadow(2, 0.06, 10) },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sectionTitle: { fontFamily: FONT[800], fontSize: 15, color: colors.text },
+  sectionTitle: { fontFamily: FONT[700], fontSize: 15, color: colors.text },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 12 },
   stat: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, ...shadow(2, 0.06, 10) },
@@ -149,16 +149,16 @@ const styles = StyleSheet.create({
   cardGridItem: { flexBasis: '48.5%', flexGrow: 1, maxWidth: '100%' },
   statIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   statLabel: { fontFamily: FONT[500], fontSize: 12, color: colors.textMuted },
-  statValue: { fontFamily: FONT[800], fontSize: 22, color: colors.text, marginTop: 2 },
+  statValue: { fontFamily: FONT[700], fontSize: 22, color: colors.text, marginTop: 2 },
   statSub: { fontFamily: FONT[500], fontSize: 11, color: colors.textMuted, marginTop: 2 },
   segmented: { flexDirection: 'row', backgroundColor: '#e2e8f0', borderRadius: 12, padding: 3, marginBottom: 14 },
   segmentedWide: { alignSelf: 'flex-start', width: 400 },
   segItem: { flex: 1, flexBasis: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, borderRadius: 10 },
   segItemActive: { backgroundColor: colors.surface, ...shadow(1, 0.1, 4) },
   segText: { fontFamily: FONT[600], fontSize: 12, color: '#64748b' },
-  segTextActive: { fontFamily: FONT[800], color: colors.text },
+  segTextActive: { fontFamily: FONT[700], color: colors.text },
   segBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: '#94a3b8', alignItems: 'center', justifyContent: 'center' },
-  segBadgeText: { fontFamily: FONT[800], fontSize: 10, color: '#fff' },
+  segBadgeText: { fontFamily: FONT[700], fontSize: 10, color: '#fff' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#e2e8f0', marginRight: 8 },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontFamily: FONT[600], fontSize: 12, color: '#475569' },
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: FONT[500], fontSize: 13, color: '#94a3b8' },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
   rankBadge: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
-  rankNum: { fontFamily: FONT[800], fontSize: 12, color: '#64748b' },
+  rankNum: { fontFamily: FONT[700], fontSize: 12, color: '#64748b' },
   rankName: { flex: 1, fontFamily: FONT[600], fontSize: 13, color: colors.text },
-  rankValue: { fontFamily: FONT[800], fontSize: 13, color: colors.text },
+  rankValue: { fontFamily: FONT[700], fontSize: 13, color: colors.text },
 });

@@ -393,13 +393,13 @@ const styles = StyleSheet.create({
   payMethodDesc: { fontSize: 12, color: colors.textMuted },
 
   totalBox: { flexDirection: 'row', alignItems: 'center', marginTop: 4, padding: 16, borderRadius: 16, backgroundColor: colors.primaryLight, borderWidth: 1, borderColor: '#bfe8d1' },
-  totalKicker: { fontFamily: FONT[800], fontSize: 12, color: '#15803d', letterSpacing: 0.5 },
-  totalPrice: { fontFamily: FONT[800], fontSize: 22, color: '#15803d' },
+  totalKicker: { fontFamily: FONT[700], fontSize: 12, color: '#15803d', letterSpacing: 0.5 },
+  totalPrice: { fontFamily: FONT[700], fontSize: 22, color: '#15803d' },
   totalHint: { fontSize: 12, color: '#15803d', marginTop: 2 },
 
   bottomActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   backAction: { paddingVertical: 13, paddingHorizontal: 20, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
   backActionText: { fontFamily: FONT[700], color: colors.text, fontSize: 14 },
-  submitBtn: { flex: 1, flexDirection: 'row', gap: 6, paddingVertical: 13, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  submitBtn: { flex: 1, flexDirection: 'row', gap: 6, paddingVertical: 13, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
   submitBtnText: { fontFamily: FONT[700], color: 'white', fontSize: 14 },
 });

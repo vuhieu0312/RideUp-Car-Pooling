@@ -266,17 +266,17 @@ export const startPayoutOnboarding = () =>
   api.post('/driver/payout/onboarding').then((r) => r.data.data);
 
 
-export const getWalletSummary = () =>
-  api.get('/driver/wallet').then((r) => r.data.data);
+export const getDebtSummary = () =>
+  api.get('/driver/debt').then((r) => r.data.data);
 
-export const startWalletDeposit = (amount) =>
-  api.post('/driver/wallet/deposit', amount ? { amount } : {}).then((r) => r.data.data);
+export const startDebtPayment = () =>
+  api.post('/driver/debt/pay').then((r) => r.data.data);
 
-export const startWalletDepositIntent = (amount) =>
-  api.post('/driver/wallet/deposit-intent', amount ? { amount } : {}).then((r) => r.data.data);
+export const startDebtPaymentIntent = () =>
+  api.post('/driver/debt/pay-intent').then((r) => r.data.data);
 
-export const confirmWalletDeposit = (reference) =>
-  api.post('/driver/wallet/deposit/confirm', null, { params: { reference } }).then((r) => r.data.data);
+export const confirmDebtPayment = (reference) =>
+  api.post('/driver/debt/pay/confirm', null, { params: { reference } }).then((r) => r.data.data);
 
 export const countPendingBookings = () =>
   api.get('/driver/bookings/pending-count').then((r) => r.data.data);

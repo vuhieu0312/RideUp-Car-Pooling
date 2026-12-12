@@ -89,7 +89,7 @@ export function useDialog() {
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: 18, padding: 20 },
+  card: { width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: 16, padding: 20 },
   title: { fontSize: 17, fontWeight: '700', color: colors.text, marginBottom: 8 },
   message: { fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginBottom: 16 },
   input: {

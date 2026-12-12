@@ -14,7 +14,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "driver")
+@Table(name = "driver", uniqueConstraints = {
+    @UniqueConstraint(name = "uk_driver_cccd", columnNames = "cccd")
+})
 @PrimaryKeyJoinColumn(name = "id")
 @Getter
 @Setter
@@ -68,7 +70,7 @@ public class Driver extends User {
 
     @Builder.Default
     @Column(nullable = false, precision = 15, scale = 2)
-    BigDecimal walletBalance = BigDecimal.ZERO;
+    BigDecimal debtAmount = BigDecimal.ZERO;
 
     @Override
     public Role getRole() {

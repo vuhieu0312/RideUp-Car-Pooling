@@ -34,25 +34,14 @@ public interface PaymentRepository extends JpaRepository<Payment, String> {
 
     Optional<Payment> findByTransactionId(String transactionId);
 
-    @Query("select sum(p.commissionAmount) from Payment p where p.status = :status")
-    BigDecimal sumCommissionByStatus(@Param("status") PaymentStatus status);
-
     // payment đã PAID nhưng chưa chuyển phần cho tài xế
     @Query("select p from Payment p join fetch p.booking b join fetch b.trip t "
         + "where t.driver.id = :driverUserId and p.method = :method and p.status = :status "
-        + "and (p.payoutStatus is null or p.payoutStatus not in :done)")
+        + "and not exists (select dp.id from DriverPayout dp where dp.payment = p and dp.status in :done)")
     List<Payment> findUntransferred(@Param("driverUserId") String driverUserId,
                                     @Param("method") PaymentMethod method,
                                     @Param("status") PaymentStatus status,
                                     @Param("done") java.util.Collection<PayoutStatus> done);
-
-    @Query("select p from Payment p join fetch p.booking b join fetch b.trip t "
-        + "where t.driver.id = :driverUserId "
-        + "and p.payoutStatus in :done "
-        + "order by p.paidAt desc")
-    List<Payment> findTransferred(@Param("driverUserId") String driverUserId,
-                                  @Param("done") java.util.Collection<PayoutStatus> done,
-                                  Pageable pageable);
 
     // booking đã hoàn thành từ mốc thời gian, dùng cho thống kê
     @Query("select p from Payment p join fetch p.booking b join fetch b.trip t "

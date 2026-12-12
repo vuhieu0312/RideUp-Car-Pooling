@@ -3,7 +3,7 @@ import { ImageBackground, KeyboardAvoidingView, Platform, ScrollView, StyleSheet
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
-import { colors, HERO_IMAGE } from '../theme';
+import { colors, HERO_IMAGE, shadow } from '../theme';
 import { Text, TextInput } from '../components/Typography';
 import Logo from '../components/Logo';
 import { useLayout } from '../utils/useLayout';
@@ -106,17 +106,17 @@ const styles = StyleSheet.create({
   hero: { minHeight: 245, paddingTop: 28, paddingHorizontal: 22, paddingBottom: 70, justifyContent: 'flex-start', overflow: 'hidden' },
   heroOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.authOverlay },
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 76 },
-  brand: { fontSize: 11, fontWeight: '800', color: 'white', letterSpacing: 2 },
+  brand: { fontSize: 11, fontWeight: '700', color: 'white', letterSpacing: 2 },
   title: { marginTop: 52, fontSize: 27, lineHeight: 30, fontWeight: '700', color: 'white' },
   subtitle: { marginTop: 6, fontSize: 12, color: 'rgba(255,255,255,0.86)', maxWidth: 285 },
 
-  card: { marginTop: -42, marginHorizontal: 14, padding: 22, paddingBottom: 20, borderRadius: 14, backgroundColor: 'white', shadowColor: colors.shadowColor, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 24, elevation: 6 },
+  card: { marginTop: -42, marginHorizontal: 14, padding: 22, paddingBottom: 20, borderRadius: 14, backgroundColor: 'white', ...shadow() },
 
   alertError: { backgroundColor: colors.dangerBg, borderWidth: 1, borderColor: '#fecaca', padding: 9, borderRadius: 6, marginBottom: 14 },
   alertErrorText: { fontSize: 11, color: colors.dangerText },
 
   heading: { marginBottom: 20 },
-  kicker: { fontSize: 9, fontWeight: '800', color: colors.primary, letterSpacing: 1.4 },
+  kicker: { fontSize: 11, fontWeight: '600', color: colors.primary, letterSpacing: 0.6 },
   cardTitle: { marginTop: 5, fontSize: 22, fontWeight: '700', color: colors.text },
   cardSubtitle: { marginTop: 4, fontSize: 12, color: colors.textSubtle },
 

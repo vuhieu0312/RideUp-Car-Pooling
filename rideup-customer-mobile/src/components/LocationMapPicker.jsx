@@ -707,7 +707,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.warning, paddingHorizontal: 6, paddingVertical: 2,
     borderRadius: 4, marginRight: 4,
   },
-  outBadgeText: { color: 'white', fontSize: 9, fontWeight: '700' },
+  outBadgeText: { color: 'white', fontSize: 10, fontWeight: '700' },
 
   notFoundBox: {
     marginTop: 8, padding: 12, backgroundColor: '#fef3c7',

@@ -103,7 +103,7 @@ export default function ApprovalsTab({
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
-  title: { fontFamily: FONT[800], fontSize: 15, color: colors.text },
+  title: { fontFamily: FONT[700], fontSize: 15, color: colors.text },
   meta: { fontFamily: FONT[500], fontSize: 12, color: colors.textMuted, marginTop: 1 },
   info: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   infoText: { flex: 1, fontFamily: FONT[500], fontSize: 13, color: '#334155' },

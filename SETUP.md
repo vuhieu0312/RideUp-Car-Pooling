@@ -119,22 +119,43 @@ Thẻ test: `4242 4242 4242 4242`, ngày hết hạn bất kỳ trong tương la
 
 ---
 
-## 8. (Tuỳ chọn) Ví & công nợ cho tài xế (Stripe Connect, chỉ môi trường test)
+## 8. (Tuỳ chọn) Nhận tiền & công nợ cho tài xế (Stripe Connect, chỉ môi trường test)
 
-Khi chuyến hoàn thành và khách đã thanh toán Stripe, backend tự chuyển **90% cước** (phí nền tảng 10%) vào tài khoản Stripe của tài xế; tài xế xem số dư và rút trong app (Tài khoản → **Ví & công nợ**).
+Khi chuyến hoàn thành và khách đã thanh toán Stripe, backend tự chuyển **90% cước** (phí nền tảng 10%) vào tài khoản Stripe của tài xế; tài xế xem số dư và rút trong app (Tài khoản → **Công nợ & nhận tiền**).
 
 1. Vào [Stripe Dashboard](https://dashboard.stripe.com) (sandbox) → **Connect** → *Get started* (bật Connect cho nền tảng).
 2. Tài khoản nhận tiền phải cùng quốc gia với tài khoản Stripe của bạn (mặc định `US`). Nếu khác, đặt biến môi trường `STRIPE_CONNECT_COUNTRY` (vd. `SG`). Stripe không hỗ trợ chuyển chéo sang Việt Nam.
-3. (Tuỳ chọn) `STRIPE_PLATFORM_FEE_PERCENT` (mặc định 10).
+3. Phí nền tảng (mặc định 10%) chỉnh ở tab **Cấu hình** của app admin.
 4. Trang Stripe quay về app qua `<địa chỉ backend>/api/public/connect/return`. Nếu Stripe từ chối địa chỉ `http://` thì chạy ngrok (https) và đặt `STRIPE_CONNECT_RETURN_BASE_URL=https://xxxx.ngrok-free.app/api`.
 5. Khởi động lại backend (Hibernate tự thêm cột `driver_profile.stripe_account_id` và các cột chi trả của bảng `payment`).
 
 Demo:
-1. App tài xế → Tài khoản → **Ví & công nợ** → *Thiết lập ngay* → trên trang Stripe bấm **Use test account** (hoặc điền dữ liệu test), thêm thẻ/ngân hàng test, xong quay lại app.
+1. App tài xế → Tài khoản → **Công nợ & nhận tiền** → *Thiết lập ngay* → trên trang Stripe bấm **Use test account** (hoặc điền dữ liệu test), thêm thẻ/ngân hàng test, xong quay lại app.
 2. App khách đặt chuyến thanh toán **Stripe** bằng thẻ `4000 0000 0000 0077` (tiền khả dụng ngay; thẻ 4242 phải chờ ~2 ngày mới rút được).
-3. Tài xế duyệt → bắt đầu → **Kết thúc** chuyến → mở Ví: thấy số dư → **Rút tiền**.
+3. Tài xế duyệt → bắt đầu → **Kết thúc** chuyến → mở **Công nợ & nhận tiền**: thấy số dư Stripe → **Rút tiền**.
 
-Hoa hồng tiền mặt: khi tài xế bấm *Đã nhận tiền* ở booking thanh toán **tiền mặt**, hoa hồng (cùng `STRIPE_PLATFORM_FEE_PERCENT`) được trừ vào **ví hoa hồng** của tài xế. Ví âm = đang nợ hoa hồng: tài xế không tạo chuyến mới và không duyệt booking mới được cho tới khi nạp tiền (Ví & công nợ → *Nạp tiền*, thanh toán qua Stripe Checkout). Khi tài xế đang nợ mà có chuyến Stripe hoàn thành, backend tự trừ nợ vào phần tiền chuyển cho tài xế (ghi ở các cột `commission_amount`, `debt_deducted`, `payout_status` của bảng `payment`). Số tiền nạp tối thiểu đặt bằng `WALLET_MIN_DEPOSIT_VND` (mặc định 20000). Backend cộng tiền khi nhận webhook `checkout.session.completed` (thêm event này vào `stripe listen` / endpoint webhook), hoặc khi app tài xế gọi xác nhận lúc quay lại từ trang Stripe.
+Hoa hồng tiền mặt: khi tài xế bấm *Đã nhận tiền* ở booking thanh toán **tiền mặt**, hoa hồng (% do admin cấu hình) được cộng vào **khoản nợ hoa hồng** của tài xế (cột `driver.debt_amount`, số dương = đang nợ; mỗi biến động ghi ở bảng `debt_transaction`: `COMMISSION` dương, `DEBT_OFFSET` / `DEBT_PAYMENT` âm, `debt_after` = nợ sau giao dịch). Nợ vượt hạn mức (admin cấu hình) thì tài xế không tạo chuyến mới và không duyệt booking mới được cho tới khi trả nợ: Công nợ & nhận tiền → *Thanh toán nợ* (luôn trả đúng toàn bộ số nợ hiện tại, không nạp dư được; app native dùng PaymentSheet, web dùng Stripe Checkout). Khi tài xế đang nợ mà có chuyến Stripe hoàn thành, backend tự trừ nợ vào phần tiền chuyển cho tài xế (ghi ở bảng `driver_payout`: `commission_amount`, `debt_deducted`, `stripe_transfer_id`, `status`). Backend ghi nhận khoản trả nợ khi nhận webhook `checkout.session.completed` / `payment_intent.succeeded` (thêm các event này vào `stripe listen` / endpoint webhook), hoặc khi app tài xế gọi xác nhận lúc quay lại từ Stripe.
+
+### Cấu hình hệ thống (admin)
+
+Các tham số nghiệp vụ lưu trong **một dòng** (`id = 1`) của bảng MySQL `system_config` (Hibernate tự tạo bảng). Lần chạy đầu backend tự tạo dòng với giá trị mặc định; sau đó admin sửa ở tab **Cấu hình** của app admin (`GET`/`PUT /admin/config`), có hiệu lực ngay, không cần khởi động lại.
+
+| Cột | Ý nghĩa | Mặc định | Khoảng hợp lệ |
+|---|---|---|---|
+| `commission_percent` | Hoa hồng nền tảng (%) | 10 | 0–50 |
+| `debt_limit_vnd` | Hạn mức nợ tối đa của tài xế | 0 | 0–10.000.000 |
+| `pending_payment_minutes` | Thời gian chờ khách thanh toán (phút) | 15 | 5–60 |
+| `waiting_approval_hours` | Thời gian chờ tài xế duyệt (giờ) | 24 | 1–72 |
+| `start_early_minutes` | Được bắt đầu chuyến sớm (phút) | 30 | 0–120 |
+| `no_show_cancel_minutes` | Tự huỷ chuyến khi tài xế không chạy (phút) | 15 | 5–180 |
+
+Nhiều admin cùng sửa: bảng có cột `version`. Nếu admin khác đã lưu trước, lần lưu sau bị từ chối (lỗi 409 "Cấu hình đã được admin khác thay đổi") và form tự tải lại giá trị mới.
+
+Các biến `STRIPE_PLATFORM_FEE_PERCENT`, `WALLET_MIN_DEPOSIT_VND`, `WALLET_DEBT_LIMIT_VND`, `WALLET_HISTORY_SIZE` (nay là `DEBT_HISTORY_SIZE`), `BOOKING_PENDING_MINUTES`, `TRIP_NO_SHOW_CANCEL_MINUTES` không còn được dùng.
+
+Hoa hồng được chốt vào chuyến lúc tạo (cột `trip.commission_percent`): đổi % chỉ áp dụng cho chuyến tạo sau đó. Chuyến cũ (cột rỗng) dùng % hiện tại.
+
+Nâng cấp từ bản cũ: hoa hồng và hạn mức nợ trước đây lưu trong Redis (`config:commission-percent`, `config:debt-limit`) và **không** tự chuyển sang MySQL — sau khi chạy backend mới, vào tab Cấu hình nhập lại 2 giá trị này.
 
 ---
 
@@ -180,6 +201,10 @@ Hoa hồng tiền mặt: khi tài xế bấm *Đã nhận tiền* ở booking th
 23. `drop-user-verified.sql` (xoá cột app_user.verified không còn dùng; chạy sau khi đã chạy backend mới 1 lần)
 24. `drop-refund.sql` (xoá bảng refund không còn dùng; chạy sau khi đã chạy backend mới 1 lần).
 25. `migrate-trip-driver-profile.sql` (tắt backend rồi chạy 1 lần, trước khi chạy backend mới: chuyển trip.driver_id → app_user sang trip.driver_profile_id → driver_profile; nếu còn chuyến không có hồ sơ tài xế thì script dừng và không xoá cột cũ)
+26. `split-driver-payout.sql` (chạy sau khi đã chạy backend mới 1 lần: chuyển dữ liệu chia tiền cho tài xế của payment Stripe sang bảng driver_payout rồi xoá 4 cột commission_amount, debt_deducted, stripe_transfer_id, payout_status khỏi payment)
+27. `fix-system-config-version.sql` (cấu hình hệ thống: gán version = 0 cho dòng system_config tạo trước khi có cột version, nếu không admin lưu cấu hình sẽ báo "Thiếu phiên bản cấu hình"; backend mới tự sửa khi khởi động nên chỉ cần chạy tay khi muốn đặt cột NOT NULL)
+28. `migrate-wallet-to-debt.sql` (**tắt backend rồi chạy TRƯỚC khi chạy backend mới**: đổi "ví hoa hồng" thành "công nợ hoa hồng" — đổi tên bảng `wallet_transaction` → `debt_transaction`, cột `balance_after` → `debt_after`, `driver.wallet_balance` → `debt_amount`, đảo dấu để số nợ là số dương, đổi giao dịch `DEPOSIT` cũ thành `DEBT_PAYMENT`, xoá cột `system_config.min_deposit_vnd`. Nếu lỡ chạy backend mới trước, xem ghi chú đầu script)
+29. `add-driver-cccd-unique.sql` (mỗi CCCD chỉ thuộc 1 tài xế: chạy câu SELECT kiểm tra trùng trước, xử lý xong mới thêm unique `uk_driver_cccd`; nếu DB không có CCCD trùng thì backend mới cũng tự thêm khi khởi động)
 
 Sau đó chạy lại backend. Muốn làm sạch hoàn toàn: `DROP DATABASE rideup;` rồi làm lại từ Bước 1.
 

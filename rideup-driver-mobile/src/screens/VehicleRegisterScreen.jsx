@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
-  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  title: { flex: 1, fontFamily: FONT[700], fontSize: 20, color: colors.text },
   notice: { padding: 12, marginBottom: 12, borderRadius: 14, backgroundColor: colors.primaryFaintest },
   noticeRed: { backgroundColor: '#fee2e2' },
   noticeText: { fontSize: 13, lineHeight: 19, color: colors.textDark },
@@ -96,6 +96,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
   cancelBtn: { paddingVertical: 13, paddingHorizontal: 22, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontFamily: FONT[700], fontSize: 15, color: colors.text },
-  submitBtn: { flex: 1, flexDirection: 'row', gap: 8, paddingVertical: 13, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  submitBtn: { flex: 1, flexDirection: 'row', gap: 8, paddingVertical: 13, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
   submitText: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
 });

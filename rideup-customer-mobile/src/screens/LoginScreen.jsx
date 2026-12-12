@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   hero: { minHeight: 245, paddingTop: 28, paddingHorizontal: 22, paddingBottom: 70, justifyContent: 'flex-start', overflow: 'hidden' },
   heroOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.authOverlay },
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 76 },
-  brand: { fontFamily: FONT[800], fontSize: 11, fontWeight: '800', color: 'white', letterSpacing: 2 },
+  brand: { fontFamily: FONT[700], fontSize: 11, fontWeight: '700', color: 'white', letterSpacing: 2 },
   title: { fontFamily: FONT[700], marginTop: 52, fontSize: 27, lineHeight: 30, fontWeight: '700', color: 'white' },
   subtitle: { marginTop: 6, fontSize: 12, color: 'rgba(255,255,255,0.86)', maxWidth: 285 },
 
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   alertErrorText: { fontSize: 11, color: colors.dangerText },
 
   heading: { marginBottom: 20 },
-  kicker: { fontFamily: FONT[800], fontSize: 9, fontWeight: '800', color: colors.primaryAccent, letterSpacing: 1.4 },
+  kicker: { fontFamily: FONT[600], fontSize: 11, fontWeight: '600', color: colors.primaryAccent, letterSpacing: 0.6 },
   cardTitle: { fontFamily: FONT[700], marginTop: 5, fontSize: 22, fontWeight: '700', color: colors.text },
   cardSubtitle: { marginTop: 4, fontSize: 12, color: colors.textSubtle },
 

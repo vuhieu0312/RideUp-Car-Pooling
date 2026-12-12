@@ -1,17 +1,14 @@
 package com.rideup.service;
 
-import com.rideup.config.PlatformFee;
-import com.rideup.config.WalletSettings;
 import com.rideup.entity.Driver;
 import com.rideup.entity.Payment;
-import com.rideup.entity.WalletTransaction;
-import com.rideup.enums.PayoutStatus;
-import com.rideup.enums.WalletTransactionType;
+import com.rideup.entity.DebtTransaction;
+import com.rideup.enums.DebtTransactionType;
 import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
 import com.rideup.repository.BookingRepository;
 import com.rideup.repository.DriverRepository;
-import com.rideup.repository.WalletTransactionRepository;
+import com.rideup.repository.DebtTransactionRepository;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
@@ -37,15 +34,16 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class WalletService {
+public class DebtService {
 
-    public static final String DEPOSIT_TYPE = "wallet_deposit";
+    public static final String DEBT_PAYMENT_TYPE = "debt_payment";
+    private static final String LEGACY_DEPOSIT_TYPE = "wallet_deposit";
 
     final DriverRepository driverRepository;
-    final WalletTransactionRepository walletTransactionRepository;
+    final DebtTransactionRepository debtTransactionRepository;
     final BookingRepository bookingRepository;
-    final PlatformFee platformFee;
-    final WalletSettings walletSettings;
+    final CommissionService commissionService;
+    final SystemConfigService configService;
     final DriverService driverService;
 
     @Value("${stripe.currency-code:vnd}")
@@ -54,67 +52,60 @@ public class WalletService {
     @Value("${stripe.connect.return-base-url:}")
     String returnBaseUrl;
 
-    @Value("${app.wallet.min-deposit-vnd:20000}")
-    long minDeposit;
-
-    @Value("${app.wallet.history-size:30}")
+    @Value("${app.debt.history-size:30}")
     int historySize;
 
-    public record TransactionItem(String id, WalletTransactionType type, BigDecimal amount,
-                                  BigDecimal balanceAfter, String bookingCode, LocalDateTime createdAt) {}
+    public record TransactionItem(String id, DebtTransactionType type, BigDecimal amount,
+                                  BigDecimal debtAfter, String bookingCode, LocalDateTime createdAt) {}
 
-    public record Summary(BigDecimal balance, BigDecimal debt, int feePercent, long minDeposit, long debtLimit,
-                          boolean depositEnabled, List<TransactionItem> transactions) {}
+    public record Summary(BigDecimal debt, int feePercent, long debtLimit,
+                          boolean paymentEnabled, List<TransactionItem> transactions) {}
 
-    public record DepositLink(String url, String sessionId, long amount) {}
+    public record DebtPaymentLink(String url, String sessionId, long amount) {}
 
-    public record DepositIntent(String clientSecret, String paymentIntentId, long amount) {}
+    public record DebtPaymentIntent(String clientSecret, String paymentIntentId, long amount) {}
 
     @Transactional(readOnly = true)
     public Summary getSummary(String driverUserId) {
         Driver driver = driverService.requireApprovedDriver(driverUserId);
-        BigDecimal balance = balanceOf(driver);
-        List<WalletTransaction> recent = walletTransactionRepository
+        List<DebtTransaction> recent = debtTransactionRepository
             .findRecent(driver.getId(), PageRequest.of(0, historySize));
         List<TransactionItem> items = recent.stream()
-            .map(t -> new TransactionItem(t.getId(), t.getType(), t.getAmount(), t.getBalanceAfter(),
+            .map(t -> new TransactionItem(t.getId(), t.getType(), t.getAmount(), t.getDebtAfter(),
                 t.getBooking() == null ? null : t.getBooking().getBookingCode(), t.getCreatedAt()))
             .toList();
-        return new Summary(balance, debtOf(balance),
-            platformFee.getPercent(), minDeposit, walletSettings.getDebtLimit(), StringUtils.hasText(Stripe.apiKey), items);
+        return new Summary(debtOf(driver),
+            commissionService.getPercent(), configService.get().getDebtLimitVnd(), StringUtils.hasText(Stripe.apiKey), items);
     }
 
     public void requireWithinDebtLimit(Driver driver) {
-        BigDecimal limit = BigDecimal.valueOf(walletSettings.getDebtLimit());
-        if (debtOf(balanceOf(driver)).compareTo(limit) > 0) { //nợ lớn hơn hạn mức
-            throw new AppException(ErrorCode.WALLET_IN_DEBT);
+        BigDecimal limit = BigDecimal.valueOf(configService.get().getDebtLimitVnd());
+        if (debtOf(driver).compareTo(limit) > 0) {
+            throw new AppException(ErrorCode.DEBT_OVER_LIMIT);
         }
     }
 
     @Transactional
     public void accrueCashCommission(Payment payment, String driverUserId) {
         String bookingId = payment.getBooking().getId();
-        if (walletTransactionRepository.existsByBookingId(bookingId)) {
+        if (debtTransactionRepository.existsByBookingId(bookingId)) {
             return;
         }
-        BigDecimal fee = platformFee.of(payment.getAmount());
+        BigDecimal fee = commissionService.of(payment.getAmount(), commissionService.percentOf(payment.getBooking().getTrip()));
         if (fee.signum() <= 0) return;
 
         Driver driver = driverRepository.findByIdForUpdate(driverUserId)
             .orElseThrow(() -> AppException.forbidden("Tài khoản chưa đăng ký hồ sơ tài xế"));
-        BigDecimal after = balanceOf(driver).subtract(fee);
-        driver.setWalletBalance(after);
-        walletTransactionRepository.save(WalletTransaction.builder()
+        BigDecimal after = debtOf(driver).add(fee);
+        driver.setDebtAmount(after);
+        debtTransactionRepository.save(DebtTransaction.builder()
             .driver(driver)
-            .type(WalletTransactionType.COMMISSION)
-            .amount(fee.negate())
-            .balanceAfter(after)
+            .type(DebtTransactionType.COMMISSION)
+            .amount(fee)
+            .debtAfter(after)
             .booking(payment.getBooking())
             .build());
-        payment.setCommissionAmount(fee);
-        payment.setDebtDeducted(BigDecimal.ZERO);
-        payment.setPayoutStatus(PayoutStatus.CASH_COMMISSION);
-        log.info("Hoa hồng tiền mặt {} cho driver {} (payment={}), số dư ví còn {}",
+        log.info("Hoa hồng tiền mặt {} cho driver {} (payment={}), nợ hiện tại {}",
             fee, driverUserId, payment.getId(), after);
     }
 
@@ -122,61 +113,60 @@ public class WalletService {
     public BigDecimal offsetDebt(String driverUserId, BigDecimal net, String bookingId) {
         Driver driver = driverRepository.findByIdForUpdate(driverUserId)
             .orElseThrow(() -> AppException.forbidden("Tài khoản chưa đăng ký hồ sơ tài xế"));
-        BigDecimal balance = balanceOf(driver);
-        BigDecimal debt = debtOf(balance);
-        BigDecimal deducted = debt.min(net.max(BigDecimal.ZERO));
+        BigDecimal debt = debtOf(driver);
+        BigDecimal deducted = debt.max(BigDecimal.ZERO).min(net.max(BigDecimal.ZERO));
         if (deducted.signum() <= 0) {
             return BigDecimal.ZERO;
         }
-        BigDecimal after = balance.add(deducted);
-        driver.setWalletBalance(after);
-        walletTransactionRepository.save(WalletTransaction.builder()
+        BigDecimal after = debt.subtract(deducted);
+        driver.setDebtAmount(after);
+        debtTransactionRepository.save(DebtTransaction.builder()
             .driver(driver)
-            .type(WalletTransactionType.DEBT_OFFSET)
-            .amount(deducted)
-            .balanceAfter(after)
+            .type(DebtTransactionType.DEBT_OFFSET)
+            .amount(deducted.negate())
+            .debtAfter(after)
             .booking(bookingRepository.getReferenceById(bookingId))
             .build());
-        log.info("Trừ nợ hoa hồng {} từ thu nhập booking {} của driver {}, số dư ví {}",
+        log.info("Trừ nợ hoa hồng {} từ thu nhập booking {} của driver {}, nợ còn {}",
             deducted, bookingId, driverUserId, after);
         return deducted;
     }
 
-    public DepositLink createDeposit(String driverUserId, Long requested, String apiBaseUrl) {
+    public DebtPaymentLink createDebtPaymentLink(String driverUserId, String apiBaseUrl) {
         requireStripe();
         Driver driver = driverService.requireApprovedDriver(driverUserId);
-        long amount = resolveAmount(driver, requested);
+        long amount = payableDebt(driver);
 
         String base = (StringUtils.hasText(returnBaseUrl) ? returnBaseUrl : apiBaseUrl).replaceAll("/+$", "");
         try {
             Session session = Session.create(SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl(base + "/public/wallet/return")
-                .setCancelUrl(base + "/public/wallet/cancel")
+                .setSuccessUrl(base + "/public/debt/return")
+                .setCancelUrl(base + "/public/debt/cancel")
                 .addLineItem(SessionCreateParams.LineItem.builder()
                     .setQuantity(1L)
                     .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
                         .setCurrency(currencyCode.toLowerCase())
                         .setUnitAmount(amount)
                         .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                            .setName("Nạp ví hoa hồng RideUp")
+                            .setName("Thanh toán nợ hoa hồng RideUp")
                             .build())
                         .build())
                     .build())
-                .putMetadata("type", DEPOSIT_TYPE)
+                .putMetadata("type", DEBT_PAYMENT_TYPE)
                 .putMetadata("userId", driverUserId)
                 .build());
-            return new DepositLink(session.getUrl(), session.getId(), amount);
+            return new DebtPaymentLink(session.getUrl(), session.getId(), amount);
         } catch (StripeException e) {
-            log.error("Tạo phiên nạp ví lỗi (driver={}): {}", driverUserId, e.getMessage());
-            throw AppException.badRequest("Không tạo được phiên nạp tiền: " + e.getMessage());
+            log.error("Tạo phiên thanh toán nợ lỗi (driver={}): {}", driverUserId, e.getMessage());
+            throw AppException.badRequest("Không tạo được phiên thanh toán nợ: " + e.getMessage());
         }
     }
 
-    public DepositIntent createDepositIntent(String driverUserId, Long requested) {
+    public DebtPaymentIntent createDebtPaymentIntent(String driverUserId) {
         requireStripe();
         Driver driver = driverService.requireApprovedDriver(driverUserId);
-        long amount = resolveAmount(driver, requested);
+        long amount = payableDebt(driver);
         try {
             PaymentIntent intent = PaymentIntent.create(PaymentIntentCreateParams.builder()
                 .setAmount(amount)
@@ -184,19 +174,19 @@ public class WalletService {
                 .setAutomaticPaymentMethods(PaymentIntentCreateParams.AutomaticPaymentMethods.builder()
                     .setEnabled(true)
                     .build())
-                .setDescription("Nạp ví hoa hồng RideUp")
-                .putMetadata("type", DEPOSIT_TYPE)
+                .setDescription("Thanh toán nợ hoa hồng RideUp")
+                .putMetadata("type", DEBT_PAYMENT_TYPE)
                 .putMetadata("userId", driverUserId)
                 .build());
-            return new DepositIntent(intent.getClientSecret(), intent.getId(), amount);
+            return new DebtPaymentIntent(intent.getClientSecret(), intent.getId(), amount);
         } catch (StripeException e) {
-            log.error("Tạo PaymentIntent nạp ví lỗi (driver={}): {}", driverUserId, e.getMessage());
-            throw AppException.badRequest("Không tạo được giao dịch nạp tiền: " + e.getMessage());
+            log.error("Tạo PaymentIntent thanh toán nợ lỗi (driver={}): {}", driverUserId, e.getMessage());
+            throw AppException.badRequest("Không tạo được giao dịch thanh toán nợ: " + e.getMessage());
         }
     }
 
     @Transactional
-    public Summary confirmDeposit(String driverUserId, String reference) {
+    public Summary confirmDebtPayment(String driverUserId, String reference) {
         requireStripe();
         try {
             if (reference.startsWith("pi_")) {
@@ -209,61 +199,61 @@ public class WalletService {
                 creditFromSession(session);
             }
         } catch (StripeException e) {
-            log.error("Xác nhận nạp ví lỗi (ref={}): {}", reference, e.getMessage());
-            throw AppException.badRequest("Không xác nhận được giao dịch nạp tiền: " + e.getMessage());
+            log.error("Xác nhận thanh toán nợ lỗi (ref={}): {}", reference, e.getMessage());
+            throw AppException.badRequest("Không xác nhận được giao dịch thanh toán nợ: " + e.getMessage());
         }
         return getSummary(driverUserId);
     }
 
     @Transactional
     public void creditFromSession(Session session) {
-        if (!isDeposit(session.getMetadata())) return;
+        if (!isDebtPayment(session.getMetadata())) return;
         if (!"paid".equals(session.getPaymentStatus())) {
-            throw new AppException(ErrorCode.WALLET_DEPOSIT_NOT_PAID);
+            throw new AppException(ErrorCode.DEBT_PAYMENT_NOT_PAID);
         }
         credit(session.getMetadata().get("userId"), session.getId(), session.getAmountTotal());
     }
 
     @Transactional
     public void creditFromIntent(PaymentIntent intent) {
-        if (!isDeposit(intent.getMetadata())) return;
+        if (!isDebtPayment(intent.getMetadata())) return;
         if (!"succeeded".equals(intent.getStatus())) {
-            throw new AppException(ErrorCode.WALLET_DEPOSIT_NOT_PAID);
+            throw new AppException(ErrorCode.DEBT_PAYMENT_NOT_PAID);
         }
         credit(intent.getMetadata().get("userId"), intent.getId(), intent.getAmountReceived());
     }
 
-    public static boolean isDeposit(Map<String, String> metadata) {
-        return metadata != null && DEPOSIT_TYPE.equals(metadata.get("type"));
+    public static boolean isDebtPayment(Map<String, String> metadata) {
+        if (metadata == null) return false;
+        String type = metadata.get("type");
+        return DEBT_PAYMENT_TYPE.equals(type) || LEGACY_DEPOSIT_TYPE.equals(type);
     }
 
     private void credit(String userId, String reference, long amount) {
-        if (walletTransactionRepository.existsByStripeReference(reference)) {
+        if (debtTransactionRepository.existsByStripeReference(reference)) {
             return;
         }
         Driver driver = driverRepository.findByIdForUpdate(userId)
             .orElseThrow(() -> AppException.notFound("Không tìm thấy hồ sơ tài xế"));
-        BigDecimal added = BigDecimal.valueOf(amount);
-        BigDecimal after = balanceOf(driver).add(added);
-        driver.setWalletBalance(after);
-        walletTransactionRepository.save(WalletTransaction.builder()
+        BigDecimal paid = BigDecimal.valueOf(amount);
+        BigDecimal after = debtOf(driver).subtract(paid);
+        driver.setDebtAmount(after);
+        debtTransactionRepository.save(DebtTransaction.builder()
             .driver(driver)
-            .type(WalletTransactionType.DEPOSIT)
-            .amount(added)
-            .balanceAfter(after)
+            .type(DebtTransactionType.DEBT_PAYMENT)
+            .amount(paid.negate())
+            .debtAfter(after)
             .stripeReference(reference)
             .build());
-        log.info("Nạp ví {} cho driver {} (ref={}), số dư ví {}", added, userId, reference, after);
+        log.info("Driver {} thanh toán nợ {} (ref={}), nợ còn {}", userId, paid, reference, after);
     }
 
-    private long resolveAmount(Driver driver, Long requested) {
-        BigDecimal balance = balanceOf(driver);
-        long debt = debtOf(balance).setScale(0, java.math.RoundingMode.CEILING).longValue();
-        long amount = requested != null ? requested : debt;
-        if (amount <= 0 || (amount != debt && amount < minDeposit)) {
-            throw new AppException(ErrorCode.WALLET_DEPOSIT_TOO_SMALL);
+    private long payableDebt(Driver driver) {
+        long debt = debtOf(driver).setScale(0, java.math.RoundingMode.CEILING).longValue();
+        if (debt <= 0) {
+            throw new AppException(ErrorCode.NO_DEBT);
         }
-        return amount;
+        return debt;
     }
 
     private static void requireStripe() {
@@ -272,15 +262,11 @@ public class WalletService {
 
     private static void requireOwner(Map<String, String> metadata, String driverUserId) {
         if (metadata == null || !driverUserId.equals(metadata.get("userId"))) {
-            throw AppException.forbidden("Giao dịch nạp tiền không thuộc tài khoản này");
+            throw AppException.forbidden("Giao dịch thanh toán nợ không thuộc tài khoản này");
         }
     }
 
-    private static BigDecimal debtOf(BigDecimal balance) {
-        return balance.signum() < 0 ? balance.negate() : BigDecimal.ZERO;
-    }
-
-    private static BigDecimal balanceOf(Driver driver) {
-        return driver.getWalletBalance() == null ? BigDecimal.ZERO : driver.getWalletBalance();
+    private static BigDecimal debtOf(Driver driver) {
+        return driver.getDebtAmount() == null ? BigDecimal.ZERO : driver.getDebtAmount();
     }
 }

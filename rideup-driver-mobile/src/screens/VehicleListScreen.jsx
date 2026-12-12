@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
-  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  title: { flex: 1, fontFamily: FONT[700], fontSize: 20, color: colors.text },
   changeBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.primaryFaintest },
   changeText: { fontFamily: FONT[700], fontSize: 13, color: colors.primaryAccent },
 
@@ -180,14 +180,14 @@ const styles = StyleSheet.create({
   noticeAmber: { backgroundColor: '#fef3c7' },
   noticeText: { flex: 1, fontSize: 13, lineHeight: 19 },
 
-  card: { padding: 16, marginBottom: 12, borderRadius: 18, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(4, 0.08, 14) },
+  card: { padding: 16, marginBottom: 12, borderRadius: 16, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(4, 0.08, 14) },
   cardActive: { borderColor: '#bfe8d1' },
   loading: { textAlign: 'center', padding: 12, color: colors.textSubtle },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryFaintest, alignItems: 'center', justifyContent: 'center' },
   emptyText: { marginTop: 12, fontSize: 14, color: colors.textSubtle },
 
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 4 },
-  plate: { fontFamily: FONT[800], fontSize: 18, color: colors.text, letterSpacing: 0.5 },
+  plate: { fontFamily: FONT[700], fontSize: 18, color: colors.text, letterSpacing: 0.5 },
   model: { fontSize: 13, color: colors.textSubtle, marginTop: 2 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
   badgeText: { fontSize: 11, fontFamily: FONT[700] },

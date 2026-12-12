@@ -61,6 +61,9 @@ public class Trip {
     @Column(nullable = false, precision = 15, scale = 2)
     BigDecimal priceVnd;
 
+    @Column(name = "commission_percent")
+    Integer commissionPercent;
+
     @Enumerated(EnumType.STRING)
 
     @JdbcTypeCode(SqlTypes.VARCHAR)

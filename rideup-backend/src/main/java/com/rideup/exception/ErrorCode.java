@@ -54,11 +54,13 @@ public enum ErrorCode {
     BOOKING_TRIP_DEPARTED           (1053, "Chuyến đã quá giờ khởi hành, không thể đặt chỗ", HttpStatus.BAD_REQUEST),
     CONNECT_NOT_READY               (1054, "Bạn chưa hoàn tất thiết lập tài khoản nhận tiền", HttpStatus.BAD_REQUEST),
     PAYOUT_NO_BALANCE               (1055, "Không có số dư khả dụng để rút",          HttpStatus.BAD_REQUEST),
-    WALLET_IN_DEBT                  (1056, "Nợ hoa hồng đã vượt hạn mức, vui lòng nạp tiền để tiếp tục nhận chuyến", HttpStatus.FORBIDDEN),
-    WALLET_DEPOSIT_TOO_SMALL        (1057, "Số tiền nạp quá nhỏ",                      HttpStatus.BAD_REQUEST),
-    WALLET_DEPOSIT_NOT_PAID         (1058, "Giao dịch nạp tiền chưa thanh toán thành công", HttpStatus.BAD_REQUEST),
+    DEBT_OVER_LIMIT                 (1056, "Nợ hoa hồng đã vượt hạn mức, vui lòng thanh toán nợ để tiếp tục nhận chuyến", HttpStatus.FORBIDDEN),
+    NO_DEBT                         (1057, "Bạn không có khoản nợ nào cần thanh toán", HttpStatus.BAD_REQUEST),
+    DEBT_PAYMENT_NOT_PAID           (1058, "Giao dịch thanh toán nợ chưa thành công",  HttpStatus.BAD_REQUEST),
     CASH_NOT_CONFIRMED              (1059, "Vui lòng xác nhận đã thu tiền mặt trước khi kết thúc chuyến", HttpStatus.BAD_REQUEST),
-    BOOKING_PAYMENT_TOO_LATE        (1060, "Chuyến đã khởi hành hoặc yêu cầu đặt chỗ không còn hiệu lực, giao dịch đã được huỷ và tiền sẽ được hoàn về thẻ", HttpStatus.BAD_REQUEST);
+    BOOKING_PAYMENT_TOO_LATE        (1060, "Chuyến đã khởi hành hoặc yêu cầu đặt chỗ không còn hiệu lực, giao dịch đã được huỷ và tiền sẽ được hoàn về thẻ", HttpStatus.BAD_REQUEST),
+    CONFIG_CHANGED                  (1061, "Cấu hình đã được admin khác thay đổi, vui lòng tải lại", HttpStatus.CONFLICT),
+    CCCD_ALREADY_REGISTERED         (1062, "CCCD đã được đăng ký bởi tài xế khác",     HttpStatus.CONFLICT);
 
     private final int code;
     private final String message;

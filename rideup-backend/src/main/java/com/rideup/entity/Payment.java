@@ -2,7 +2,6 @@ package com.rideup.entity;
 
 import com.rideup.enums.PaymentMethod;
 import com.rideup.enums.PaymentStatus;
-import com.rideup.enums.PayoutStatus;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
@@ -58,20 +57,6 @@ public class Payment {
 
     @Column(length = 500)
     String failureReason;
-
-    @Column(precision = 15, scale = 2)
-    BigDecimal commissionAmount;
-
-    @Column(precision = 15, scale = 2)
-    BigDecimal debtDeducted;
-
-    @Column(length = 64)
-    String stripeTransferId;
-
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(length = 32)
-    PayoutStatus payoutStatus;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

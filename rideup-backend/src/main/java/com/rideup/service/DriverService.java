@@ -12,6 +12,7 @@ import com.rideup.entity.Vehicle;
 import com.rideup.enums.DriverStatus;
 import com.rideup.enums.Role;
 import com.rideup.exception.AppException;
+import com.rideup.exception.ErrorCode;
 import com.rideup.repository.DriverRepository;
 import com.rideup.repository.UserRepository;
 import com.rideup.repository.VehicleRepository;
@@ -281,7 +282,7 @@ public class DriverService {
                 ? driverRepository.existsByCccd(cccd)
                 : driverRepository.existsByCccdAndIdNot(cccd, excludeProfileId);
         if (taken) {
-            throw AppException.conflict("CCCD đã được đăng ký bởi tài xế khác");
+            throw new AppException(ErrorCode.CCCD_ALREADY_REGISTERED);
         }
     }
 

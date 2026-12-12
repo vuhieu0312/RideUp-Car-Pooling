@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     width: '100%', marginTop: 28, padding: 16, borderRadius: 12,
     backgroundColor: 'white', borderWidth: 1, borderColor: colors.border,
   },
-  kicker: { fontSize: 9, color: colors.primaryAccent, letterSpacing: 1.5, fontWeight: '800' },
+  kicker: { fontSize: 11, color: colors.primaryAccent, letterSpacing: 0.6, fontWeight: '600' },
   name: { marginTop: 8, fontSize: 16, fontWeight: '700', color: colors.text },
   muted: { marginTop: 2, fontSize: 11, color: colors.textSubtle },
   actions: { marginTop: 16, borderTopWidth: 1, borderColor: colors.border, paddingTop: 12 },

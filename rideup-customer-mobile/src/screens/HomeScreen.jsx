@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   hero: { minHeight: 240, padding: 18, paddingBottom: 56, justifyContent: 'flex-start' },
   heroOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.heroOverlay },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  brand: { fontFamily: FONT[800], fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.75)', letterSpacing: 2 },
+  brand: { fontFamily: FONT[700], fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.75)', letterSpacing: 2 },
   greeting: { fontFamily: FONT[600], marginTop: 8, fontSize: 14, fontWeight: '600', color: colors.textOnPrimary },
   heroAction: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   heroActionIcon: { color: 'white', fontSize: 16, fontWeight: '700' },
@@ -416,13 +416,13 @@ const styles = StyleSheet.create({
   statIcon: { fontSize: 11, color: colors.primaryAccent, marginBottom: 2 },
   statIconAccent: { color: '#f2a900' },
   statValue: { fontSize: 17, fontWeight: '700', color: colors.text },
-  statLabel: { marginTop: 4, fontSize: 9, color: colors.textMuted },
+  statLabel: { marginTop: 4, fontSize: 10, color: colors.textMuted },
 
-  panel: { marginHorizontal: 14, marginTop: -30, padding: 16, borderRadius: 18, backgroundColor: 'white', zIndex: 2, ...shadow(6, 0.1, 18) },
+  panel: { marginHorizontal: 14, marginTop: -30, padding: 16, borderRadius: 16, backgroundColor: 'white', zIndex: 2, ...shadow(6, 0.1, 18) },
   panelSecond: { marginTop: 16 },
   panelTitle: { fontSize: 18, fontWeight: '700', color: colors.textDark },
   panelHeading: { marginBottom: 14 },
-  panelHint: { fontSize: 11, color: colors.textLabel, marginTop: 2 },
+  panelHint: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
 
   selectRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, marginBottom: 8, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surfaceMuted },
   selectRowActive: { borderColor: colors.primary, backgroundColor: 'white' },
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
   iconBadgeTo: { backgroundColor: '#fff1e8' },
   rowIcon: { width: 24, textAlign: 'center' },
   fieldCopy: { flex: 1, marginLeft: 8 },
-  fieldLabel: { fontSize: 10, fontWeight: '700', color: colors.textLabel, letterSpacing: 0.4 },
+  fieldLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 0.3 },
 
   routeGap: { height: 8 },
   routeDividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
@@ -444,8 +444,8 @@ const styles = StyleSheet.create({
   shortcutText: { fontSize: 12, color: colors.textMuted, fontWeight: '500' },
   shortcutTextActive: { color: colors.primaryAccent, fontWeight: '700' },
 
-  searchError: { marginBottom: 12, padding: 10, borderWidth: 1, borderColor: '#f2cccc', borderRadius: 10, backgroundColor: colors.dangerLightBg, color: '#b34f4f', fontSize: 12 },
-  searchButton: { flexDirection: 'row', gap: 8, backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', ...shadow(4, 0.25, 10, colors.primary) },
+  searchError: { marginBottom: 12, padding: 10, borderWidth: 1, borderColor: '#fecaca', borderRadius: 10, backgroundColor: colors.dangerLightBg, color: colors.dangerText, fontSize: 13 },
+  searchButton: { flexDirection: 'row', gap: 8, backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   searchButtonBusy: { opacity: 0.7 },
   searchButtonText: { color: 'white', fontSize: 15, fontWeight: '700' },
 
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
 
   emptyState: { marginTop: 14, paddingVertical: 24, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.borderLight, alignItems: 'center' },
   emptyIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primaryFaintest, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  emptyStrong: { color: '#36564d', fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  emptyStrong: { color: colors.textDark, fontSize: 14, fontWeight: '700', textAlign: 'center' },
   emptySpan: { marginTop: 4, fontSize: 12, color: colors.textSubtle, textAlign: 'center' },
 
   tripCard: { padding: 14, borderWidth: 1, borderColor: colors.borderMuted, borderRadius: 14, backgroundColor: 'white', marginBottom: 10, ...shadow(2, 0.06, 8) },
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   tripRail: { width: 2, height: 12, marginLeft: 4, marginVertical: 2, backgroundColor: colors.borderMuted },
   tripRoute: { flex: 1, fontSize: 14, color: colors.textDark, fontWeight: '700' },
   tripPriceBox: { alignItems: 'flex-end' },
-  tripPrice: { fontSize: 16, fontWeight: '800', color: colors.primaryAccent },
+  tripPrice: { fontSize: 16, fontWeight: '700', color: colors.primaryDark },
   tripPriceUnit: { fontSize: 11, fontWeight: '500', color: colors.textSubtle },
   tripChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
   tripChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.primaryFaintest },

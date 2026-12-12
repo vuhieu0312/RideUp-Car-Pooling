@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.border,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerTitle: { fontFamily: FONT[800], fontSize: 22, color: colors.text },
+  headerTitle: { fontFamily: FONT[700], fontSize: 22, color: colors.text },
   countPill: { minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   countText: { fontFamily: FONT[700], fontSize: 12, color: 'white' },
   readAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.primaryFaintest },

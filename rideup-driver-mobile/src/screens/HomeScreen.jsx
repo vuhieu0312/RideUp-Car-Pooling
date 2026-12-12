@@ -7,7 +7,7 @@ import AuthAvatarImage from '../components/AuthAvatarImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
-import { getDriverProfile, getEarningsStats, getWalletSummary, listMyTrips, countPendingBookings, listProvinces, resolveMediaUrl } from '../api/api';
+import { getDriverProfile, getEarningsStats, getDebtSummary, listMyTrips, countPendingBookings, listProvinces, resolveMediaUrl } from '../api/api';
 import { colors, FONT, HERO_IMAGE, shadow, typography } from '../theme';
 import { Text } from '../components/Typography';
 import Logo from '../components/Logo';
@@ -21,7 +21,7 @@ export default function HomeScreen({ navigation }) {
   const [rating, setRating] = useState(null);
   const [todayNet, setTodayNet] = useState(null);
   const [pendingCount, setPendingCount] = useState(null);
-  const [wallet, setWallet] = useState(null);
+  const [debtInfo, setDebtInfo] = useState(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -32,21 +32,21 @@ export default function HomeScreen({ navigation }) {
         getDriverProfile().catch(() => null),
         getEarningsStats().catch(() => null),
         countPendingBookings().catch(() => null),
-        getWalletSummary().catch(() => null),
+        getDebtSummary().catch(() => null),
       ])
-        .then(([t, p, profile, earnings, pending, walletSummary]) => {
+        .then(([t, p, profile, earnings, pending, debtSummary]) => {
           setTrips(t);
           setProvinces(p);
           setRating(Number(profile?.driverRating) > 0 ? Number(profile.driverRating).toFixed(1) : null);
           setTodayNet(earnings ? Number(earnings.todayNet || 0) : null);
           setPendingCount(pending ?? null);
-          setWallet(walletSummary);
+          setDebtInfo(debtSummary);
         })
         .finally(() => setLoading(false));
     }, [])
   );
 
-  const overLimit = !!wallet && Number(wallet.debt) > Number(wallet.debtLimit || 0);
+  const overLimit = !!debtInfo && Number(debtInfo.debt) > Number(debtInfo.debtLimit || 0);
   const scheduled = trips.filter((t) => t.status === 'OPEN' || t.status === 'FULL');
 
   // initial: false để giữ AllTrips bên dưới cho nút quay lại
@@ -58,8 +58,8 @@ export default function HomeScreen({ navigation }) {
   const provinceName = (id) => provinces.find((p) => p.id === id)?.name || id || '?';
   const fmtTime = (iso) => (iso ? iso.replace('T', ' ').substring(0, 16) : '');
 
-  const debt = Number(wallet?.debt || 0);
-  const debtLimit = Number(wallet?.debtLimit || 0);
+  const debt = Number(debtInfo?.debt || 0);
+  const debtLimit = Number(debtInfo?.debtLimit || 0);
   const debtRatio = debtLimit > 0 ? Math.min(1, debt / debtLimit) : (debt > 0 ? 1 : 0);
 
   return (
@@ -90,27 +90,27 @@ export default function HomeScreen({ navigation }) {
           <Stat icon="star" color="#f2a900" value={rating ?? '--'} label="Đánh giá" />
         </View>
 
-        {wallet && (
-          <TouchableOpacity activeOpacity={0.85} style={[styles.walletCard, overLimit && styles.walletCardOver]} onPress={() => navigation.navigate('Payout')}>
-            <View style={styles.walletHead}>
-              <Text style={styles.walletTitle}>Ví & công nợ</Text>
+        {debtInfo && (
+          <TouchableOpacity activeOpacity={0.85} style={[styles.debtCard, overLimit && styles.debtCardOver]} onPress={() => navigation.navigate('Payout')}>
+            <View style={styles.debtHead}>
+              <Text style={styles.debtTitle}>Công nợ hoa hồng</Text>
               <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} style={{ marginLeft: 'auto' }} />
             </View>
-            <View style={styles.walletRow}>
-              <View style={styles.walletCell}>
-                <Text style={styles.walletLabel}>Hoa hồng đang nợ</Text>
-                <Text style={[styles.walletValue, overLimit && { color: '#b91c1c' }]}>{fmtMoney(wallet.debt)}</Text>
+            <View style={styles.debtRow}>
+              <View style={styles.debtCell}>
+                <Text style={styles.debtLabel}>Hoa hồng đang nợ</Text>
+                <Text style={[styles.debtValue, overLimit && { color: '#b91c1c' }]}>{fmtMoney(debtInfo.debt)}</Text>
               </View>
-              <View style={styles.walletDivider} />
-              <View style={styles.walletCell}>
-                <Text style={styles.walletLabel}>Hạn mức nợ</Text>
-                <Text style={styles.walletValue}>{fmtMoney(wallet.debtLimit)}</Text>
+              <View style={styles.debtDivider} />
+              <View style={styles.debtCell}>
+                <Text style={styles.debtLabel}>Hạn mức nợ</Text>
+                <Text style={styles.debtValue}>{fmtMoney(debtInfo.debtLimit)}</Text>
               </View>
             </View>
             <View style={styles.debtTrack}>
               <View style={[styles.debtFill, { width: `${Math.round(debtRatio * 100)}%` }, debtRatio >= 0.8 && styles.debtFillWarn, overLimit && styles.debtFillOver]} />
             </View>
-            {overLimit && <Text style={styles.walletWarn}>Đã vượt hạn mức nợ, bạn không thể tạo chuyến mới. Nạp tiền để tiếp tục.</Text>}
+            {overLimit && <Text style={styles.debtWarn}>Đã vượt hạn mức nợ, bạn không thể tạo chuyến mới. Thanh toán nợ để tiếp tục.</Text>}
           </TouchableOpacity>
         )}
 
@@ -258,26 +258,26 @@ const styles = StyleSheet.create({
 
   statsRow: { flexDirection: 'row', marginHorizontal: 14, marginTop: -40, marginBottom: 14, gap: 8, zIndex: 2 },
   statBox: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 14, paddingBottom: 12, paddingHorizontal: 4, backgroundColor: 'white', borderRadius: 16, ...shadow(6, 0.1, 16) },
-  statValue: { fontFamily: FONT[800], fontSize: 19, color: colors.text, marginTop: 4 },
+  statValue: { fontFamily: FONT[700], fontSize: 19, color: colors.text, marginTop: 4 },
   statLabel: { marginTop: 2, fontSize: 11, lineHeight: 14, color: colors.textMuted, textAlign: 'center' },
 
-  walletCard: { marginHorizontal: 14, marginBottom: 4, padding: 16, borderRadius: 16, backgroundColor: 'white', borderWidth: 1, borderColor: 'transparent', ...shadow(4, 0.08, 14) },
-  walletCardOver: { borderColor: '#fecaca', backgroundColor: '#fffafa' },
-  walletHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
-  walletTitle: { fontFamily: FONT[700], fontSize: 15, color: colors.textDark },
-  walletRow: { flexDirection: 'row', alignItems: 'center' },
-  walletCell: { flex: 1 },
-  walletDivider: { width: 1, alignSelf: 'stretch', marginHorizontal: 14, backgroundColor: colors.border },
-  walletLabel: { fontSize: 12, color: colors.textMuted },
-  walletValue: { fontFamily: FONT[800], fontSize: 17, color: colors.text, marginTop: 4 },
+  debtCard: { marginHorizontal: 14, marginBottom: 4, padding: 16, borderRadius: 16, backgroundColor: 'white', borderWidth: 1, borderColor: 'transparent', ...shadow(4, 0.08, 14) },
+  debtCardOver: { borderColor: '#fecaca', backgroundColor: '#fffafa' },
+  debtHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  debtTitle: { fontFamily: FONT[700], fontSize: 15, color: colors.textDark },
+  debtRow: { flexDirection: 'row', alignItems: 'center' },
+  debtCell: { flex: 1 },
+  debtDivider: { width: 1, alignSelf: 'stretch', marginHorizontal: 14, backgroundColor: colors.border },
+  debtLabel: { fontSize: 12, color: colors.textMuted },
+  debtValue: { fontFamily: FONT[700], fontSize: 17, color: colors.text, marginTop: 4 },
   debtTrack: { height: 6, marginTop: 14, borderRadius: 3, backgroundColor: '#edf3f1', overflow: 'hidden' },
   debtFill: { height: '100%', borderRadius: 3, backgroundColor: colors.primary },
   debtFillWarn: { backgroundColor: '#f59e0b' },
   debtFillOver: { backgroundColor: '#dc2626' },
-  walletWarn: { fontSize: 12, color: '#b91c1c', marginTop: 10 },
+  debtWarn: { fontSize: 12, color: '#b91c1c', marginTop: 10 },
 
   actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 16 },
-  createButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 13, borderRadius: 14, backgroundColor: colors.primary, ...shadow(4, 0.25, 10, colors.primary) },
+  createButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 13, borderRadius: 14, backgroundColor: colors.primary },
   createButtonText: { fontFamily: FONT[700], color: '#fff', fontSize: 14 },
   allButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderWidth: 1, borderColor: colors.borderMuted, borderRadius: 14, backgroundColor: 'white' },
   allButtonText: { fontFamily: FONT[700], color: colors.primaryAccent, fontSize: 14 },
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   tripFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#edf3f1' },
   passengerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   passengers: { ...typography.label, fontSize: 12, lineHeight: 16, color: '#527067' },
-  revenue: { fontFamily: FONT[800], fontSize: 15, color: '#16a34a' },
+  revenue: { fontFamily: FONT[700], fontSize: 15, color: '#16a34a' },
   emptyRevenue: { color: '#9ca3af' },
 
   empty: { alignItems: 'center', paddingVertical: 26, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e5eeeb' },
