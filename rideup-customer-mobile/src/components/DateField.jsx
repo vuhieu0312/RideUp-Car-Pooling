@@ -105,24 +105,24 @@ export default function DateField({ value, onChange, minDate = '' }) {
 
 const styles = StyleSheet.create({
   trigger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 22, paddingVertical: 2 },
-  selectedText: { fontSize: 12, fontWeight: '600', color: colors.textDark },
-  placeholder: { fontSize: 11, color: '#71837d', fontWeight: '500' },
+  selectedText: { fontSize: 14, fontWeight: '600', color: colors.textDark },
+  placeholder: { fontSize: 14, color: colors.textLabel },
   chevron: { color: '#9aaca6', fontSize: 14, marginLeft: 4 },
 
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   menu: { width: '100%', maxWidth: 460, padding: 12, borderWidth: 1, borderColor: colors.borderDate, borderRadius: 10, backgroundColor: 'white', ...shadow(8, 0.16, 18) },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  monthLabel: { color: colors.textDark, fontSize: 11, textTransform: 'capitalize', fontWeight: '600' },
-  navBtn: { width: 25, height: 25, borderRadius: 12.5, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  monthLabel: { color: colors.textDark, fontSize: 13, textTransform: 'capitalize', fontWeight: '700' },
+  navBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   navBtnDisabled: { opacity: 0.35 },
   navBtnText: { color: colors.primaryAccent, fontSize: 17, lineHeight: 19 },
 
   weekdays: { flexDirection: 'row', marginBottom: 4 },
-  weekday: { flex: 1, textAlign: 'center', color: '#8aa098', fontSize: 8, fontWeight: '700' },
+  weekday: { flex: 1, textAlign: 'center', color: colors.textSubtle, fontSize: 10, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   dayCell: { width: '14.28%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },
-  dayText: { fontSize: 10, color: colors.textDark },
-  dayCellSelected: { backgroundColor: colors.primary, borderRadius: 6 },
+  dayText: { fontSize: 12, color: colors.textDark },
+  dayCellSelected: { backgroundColor: colors.primary, borderRadius: 7 },
   dayTextPast: { color: '#c5cfcb' },
   dayTextSelected: { color: 'white', fontWeight: '700' },
 });

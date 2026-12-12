@@ -46,7 +46,7 @@ public class TripService {
 
     TripRepository tripRepository;
     WardRepository wardRepository;
-    WalletService walletService;
+    DebtService debtService;
     DriverService driverService;
     VehicleService vehicleService;
     LocationService locationService;
@@ -55,11 +55,13 @@ public class TripService {
     DriverRepository driverRepository;
     RealtimeService realtimeService;
     EntityManager entityManager;
+    SystemConfigService configService;
+    CommissionService commissionService;
 
     @Transactional
     public TripResponse createTrip(String userId, CreateTripRequest req) {
         Driver driver = driverService.requireApprovedDriver(userId);
-        walletService.requireWithinDebtLimit(driver);
+        debtService.requireWithinDebtLimit(driver);
         Vehicle vehicle = vehicleService.requireVerifiedVehicle(driver);
 
         Province start = locationService.getProvinceEntity(req.getStartProvinceId());
@@ -82,6 +84,7 @@ public class TripService {
                 .priceVnd(req.getPriceVnd())
                 .note(req.getNote())
                 .status(TripStatus.OPEN)
+                .commissionPercent(commissionService.getPercent())
                 .build();
 
         List<TripStopRequest> stops = req.getStops();
@@ -134,8 +137,6 @@ public class TripService {
     }
 
     public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-
-    private static final long START_EARLY_MINUTES = 30;
 
     @Transactional(readOnly = true)
     public List<TripResponse> searchTrips(SearchTripsRequest req) {
@@ -253,16 +254,17 @@ public class TripService {
         if (!trip.getDriver().getId().equals(driverUserId)) {
             throw new AppException(HttpStatus.FORBIDDEN, 403, "Bạn không sở hữu chuyến này");
         }
-        walletService.requireWithinDebtLimit(trip.getDriver());
+        debtService.requireWithinDebtLimit(trip.getDriver());
         if (trip.getStatus() != TripStatus.OPEN && trip.getStatus() != TripStatus.FULL) {
             throw new AppException(HttpStatus.BAD_REQUEST, 400,
                 "Chỉ chuyến OPEN/FULL mới có thể bắt đầu (hiện tại: " + trip.getStatus() + ")");
         }
+        long startEarlyMinutes = configService.get().getStartEarlyMinutes();
         if (trip.getDepartureTime() != null
-                && trip.getDepartureTime().minusMinutes(START_EARLY_MINUTES).isAfter(LocalDateTime.now(VN_ZONE))) {
+                && trip.getDepartureTime().minusMinutes(startEarlyMinutes).isAfter(LocalDateTime.now(VN_ZONE))) {
             throw new AppException(HttpStatus.BAD_REQUEST, 400,
                 "Chưa đến giờ khởi hành (" + trip.getDepartureTime() + "). Chỉ được bắt đầu sớm tối đa "
-                + START_EARLY_MINUTES + " phút");
+                + startEarlyMinutes + " phút");
         }
         trip.setStatus(TripStatus.STARTED);
         trip = tripRepository.save(trip);

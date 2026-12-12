@@ -65,8 +65,8 @@ export const FONT = {
 };
 
 export const fontSize = {
-  eyebrow: 9,
-  caption: 10,
+  eyebrow: 10,
+  caption: 11,
   small: 11,
   body: 12,
   bodyLg: 13,
@@ -85,7 +85,11 @@ export const text = (weight = '400', size = 14, color = colors.text, opts = {}) 
   ...opts,
 });
 
-export const shadow = (offsetY = 2, opacity = 0.07, blur = 8, color = colors.shadowColor) => {
+export const shadow = (offsetY = 2, opacity = 0.07, blur = 8) => {
+  const color = colors.shadowColor;
+  offsetY = Math.min(offsetY, 2);
+  opacity = Math.min(opacity, 0.06);
+  blur = Math.min(blur, 8);
   const r = parseInt(color.slice(1, 3), 16);
   const g = parseInt(color.slice(3, 5), 16);
   const b = parseInt(color.slice(5, 7), 16);
@@ -94,15 +98,15 @@ export const shadow = (offsetY = 2, opacity = 0.07, blur = 8, color = colors.sha
     shadowOffset: { width: 0, height: offsetY },
     shadowOpacity: opacity,
     shadowRadius: blur,
-    elevation: Math.min(8, Math.max(1, Math.round(opacity * 10))),
+    elevation: 1,
     boxShadow: `0px ${offsetY}px ${blur}px rgba(${r}, ${g}, ${b}, ${opacity})`,
   };
 };
 
 export const typography = {
   fontFamily: FONT[400],
-  eyebrow: { fontFamily: FONT[800], fontSize: 9, lineHeight: 12, fontWeight: '800' },
-  label: { fontFamily: FONT[600], fontSize: 10, lineHeight: 14, fontWeight: '600' },
+  eyebrow: { fontFamily: FONT[700], fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  label: { fontFamily: FONT[600], fontSize: 11, lineHeight: 15, fontWeight: '600' },
   body: { fontFamily: FONT[400], fontSize: 12, lineHeight: 17, fontWeight: '400' },
   bodyStrong: { fontFamily: FONT[700], fontSize: 12, lineHeight: 17, fontWeight: '700' },
   section: { fontFamily: FONT[700], fontSize: 16, lineHeight: 20, fontWeight: '700' },
@@ -145,7 +149,7 @@ export const paperTheme = {
 
 export const accent = {
   blue: '#2563eb',
-  violet: '#7c3aed',
+  violet: '#475569',
   amber: '#f59e0b',
   cyan: '#0891b2',
   orange: '#ea580c',
@@ -153,4 +157,4 @@ export const accent = {
   red: '#dc2626',
 };
 
-export const radius = { sm: 10, md: 14, lg: 18, pill: 999 };
+export const radius = { sm: 8, md: 12, lg: 14, pill: 999 };

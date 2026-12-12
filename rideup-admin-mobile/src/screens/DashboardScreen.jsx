@@ -4,9 +4,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button, Dialog, IconButton, Portal, RadioButton, TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  approveDriver, approveVehicle, bulkReviewReports, getAdminDashboardStats, getAdminUser, getCommissionSetting, getDebtLimitSetting, getDriverDetail,
-  getLocationStats, listDrivers, listPendingVehicles, listReports, rejectDriver, rejectVehicle, reviewReport,
-  listAdminUsers, unlockUser, updateAdminUserStatus, updateCommissionSetting, updateDebtLimitSetting,
+  approveDriver, approveVehicle, bulkReviewReports, getAdminDashboardStats, getAdminUser, getDriverDetail, getSystemConfig,
+  listDrivers, listPendingVehicles, listReports, rejectDriver, rejectVehicle, reviewReport,
+  listAdminUsers, unlockUser, updateAdminUserStatus,
 } from '../api/api';
 import { useAuth } from '../auth/AuthContext';
 import DetailModal from '../components/DetailModal';
@@ -51,7 +51,6 @@ export default function DashboardScreen() {
   const [vehicles, setVehicles] = useState([]);
   const [reports, setReports] = useState([]);
   const [dashboard, setDashboard] = useState(null);
-  const [locationStats, setLocationStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,12 +60,7 @@ export default function DashboardScreen() {
   const [detail, setDetail] = useState(null);
   const [selectedReports, setSelectedReports] = useState([]);
   const [confirmApprove, setConfirmApprove] = useState(null);
-  const [commission, setCommission] = useState(null);
-  const [commissionInput, setCommissionInput] = useState('');
-  const [savingCommission, setSavingCommission] = useState(false);
-  const [debtLimit, setDebtLimit] = useState(null);
-  const [debtLimitInput, setDebtLimitInput] = useState('');
-  const [savingDebtLimit, setSavingDebtLimit] = useState(false);
+  const [config, setConfig] = useState(null);
   const [accountDetail, setAccountDetail] = useState(null);
   const [accountStatusTarget, setAccountStatusTarget] = useState(null);
   const [accountStatusSelection, setAccountStatusSelection] = useState('');
@@ -77,18 +71,16 @@ export default function DashboardScreen() {
     try {
       const results = await Promise.allSettled([
         getAdminDashboardStats(), listDrivers('PENDING'), listPendingVehicles(),
-        listReports(null), getLocationStats(), getCommissionSetting(), getDebtLimitSetting(),
+        listReports(null), getSystemConfig(),
       ]);
-      const [stats, pendingDrivers, pendingVehicles, allReports, locations, commission, debt] = results.map(
+      const [stats, pendingDrivers, pendingVehicles, allReports, systemConfig] = results.map(
         (r) => (r.status === 'fulfilled' ? r.value : undefined),
       );
       if (stats) setDashboard(stats);
       if (pendingDrivers) setDrivers(pendingDrivers);
       if (pendingVehicles) setVehicles(pendingVehicles);
       if (allReports) setReports(allReports);
-      if (locations) setLocationStats(locations);
-      if (commission) { setCommission(commission.percent); setCommissionInput(String(commission.percent)); }
-      if (debt) { setDebtLimit(debt.limit); setDebtLimitInput(String(debt.limit)); }
+      if (systemConfig) setConfig(systemConfig);
       const failed = results.find((r) => r.status === 'rejected');
       if (failed) {
         const err = failed.reason;
@@ -147,44 +139,6 @@ export default function DashboardScreen() {
       await loadAll();
     } catch (e) {
       setMsg('Lỗi: ' + (e.response?.data?.message || e.message));
-    }
-  }
-
-  async function saveCommission() {
-    const percent = Number(commissionInput);
-    if (!Number.isInteger(percent) || percent < 0 || percent > 50) {
-      setMsg('Lỗi: Hoa hồng phải là số nguyên từ 0 đến 50');
-      return;
-    }
-    setSavingCommission(true);
-    try {
-      const res = await updateCommissionSetting(percent);
-      setCommission(res.data.percent);
-      setCommissionInput(String(res.data.percent));
-      setMsg(res.message);
-    } catch (e) {
-      setMsg('Lỗi: ' + (e.response?.data?.message || e.message));
-    } finally {
-      setSavingCommission(false);
-    }
-  }
-
-  async function saveDebtLimit() {
-    const limit = Number(debtLimitInput);
-    if (debtLimitInput === '' || !Number.isInteger(limit) || limit < 0 || limit > 10000000) {
-      setMsg('Lỗi: Hạn mức nợ phải là số nguyên từ 0 đến 10.000.000');
-      return;
-    }
-    setSavingDebtLimit(true);
-    try {
-      const res = await updateDebtLimitSetting(limit);
-      setDebtLimit(res.data.limit);
-      setDebtLimitInput(String(res.data.limit));
-      setMsg(res.message);
-    } catch (e) {
-      setMsg('Lỗi: ' + (e.response?.data?.message || e.message));
-    } finally {
-      setSavingDebtLimit(false);
     }
   }
 
@@ -274,6 +228,12 @@ export default function DashboardScreen() {
   const badges = { approvals: drivers.length + vehicles.length, reports: pendingReports };
   const isError = msg.startsWith('Lỗi');
 
+  useEffect(() => {
+    if (!msg) return undefined;
+    const timer = setTimeout(() => setMsg(''), isError ? 6000 : 3000);
+    return () => clearTimeout(timer);
+  }, [msg]);
+
   const toast = !!msg && (
     <Pressable onPress={() => setMsg('')} style={[styles.toast, wide && { marginHorizontal: 0, marginTop: 0, marginBottom: 14 }, { backgroundColor: isError ? colors.dangerBg : colors.successBg }]}>
       <MaterialCommunityIcons name={isError ? 'alert-circle-outline' : 'check-circle-outline'} size={18} color={isError ? colors.dangerText : colors.successDark} />
@@ -322,17 +282,9 @@ export default function DashboardScreen() {
       )}
       {tab === 'settings' && (
         <SettingsTab
-          commission={commission}
-          commissionInput={commissionInput}
-          onCommissionInputChange={setCommissionInput}
-          saving={savingCommission}
-          onSave={saveCommission}
-          debtLimit={debtLimit}
-          debtLimitInput={debtLimitInput}
-          onDebtLimitInputChange={setDebtLimitInput}
-          savingDebtLimit={savingDebtLimit}
-          onSaveDebtLimit={saveDebtLimit}
-          locationStats={locationStats}
+          config={config}
+          onConfigChange={setConfig}
+          onMessage={setMsg}
         />
       )}
     </>
@@ -368,7 +320,7 @@ export default function DashboardScreen() {
               return (
                 <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.navItem, active && styles.navItemActive]}>
                   <MaterialCommunityIcons name={active ? t.active : t.icon} size={22} color={active ? '#fff' : '#94a3b8'} />
-                  <Text style={[styles.navLabel, active && { color: '#fff', fontFamily: FONT[800] }]}>{t.label}</Text>
+                  <Text style={[styles.navLabel, active && { color: '#fff', fontFamily: FONT[700] }]}>{t.label}</Text>
                   {badge > 0 && (
                     <View style={styles.navBadge}>
                       <Text style={styles.tabBadgeText}>{badge > 99 ? '99+' : badge}</Text>
@@ -419,7 +371,7 @@ export default function DashboardScreen() {
                       </View>
                     )}
                   </View>
-                  <Text style={[styles.tabLabel, active && { color: accent.green, fontFamily: FONT[800] }]}>{t.label}</Text>
+                  <Text style={[styles.tabLabel, active && { color: accent.green, fontFamily: FONT[700] }]}>{t.label}</Text>
                 </Pressable>
               );
             })}
@@ -514,19 +466,19 @@ const styles = StyleSheet.create({
   sidebarUser: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 14, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
   sidebarUserName: { flex: 1, fontFamily: FONT[600], fontSize: 13, color: '#e2e8f0' },
   pageHeader: { paddingHorizontal: 28, paddingTop: 24, paddingBottom: 4, width: '100%', maxWidth: CONTENT_MAX_WIDTH + 56, alignSelf: 'center' },
-  pageTitle: { fontFamily: FONT[800], fontSize: 26, color: colors.text, marginBottom: 16 },
+  pageTitle: { fontFamily: FONT[700], fontSize: 26, color: colors.text, marginBottom: 16 },
   wideContent: { width: '100%', maxWidth: CONTENT_MAX_WIDTH + 56, alignSelf: 'center' },
   wideToast: { width: '100%', maxWidth: CONTENT_MAX_WIDTH + 56, alignSelf: 'center', paddingHorizontal: 14 },
   topBar: { backgroundColor: colors.primary, paddingHorizontal: 16, paddingBottom: 14, flexDirection: 'row', alignItems: 'center' },
-  heading: { fontFamily: FONT[800], fontSize: 22, color: '#fff', marginTop: 2 },
+  heading: { fontFamily: FONT[700], fontSize: 22, color: '#fff', marginTop: 2 },
   userBox: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   userAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
-  userInitial: { fontFamily: FONT[800], fontSize: 14, color: '#fff' },
+  userInitial: { fontFamily: FONT[700], fontSize: 14, color: '#fff' },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginTop: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },
   toastText: { flex: 1, fontFamily: FONT[600], fontSize: 13 },
   tabBar: { flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 8, ...shadow(8, 0.06, 12) },
   tabItem: { flex: 1, alignItems: 'center', gap: 3 },
   tabLabel: { fontFamily: FONT[600], fontSize: 11, color: '#94a3b8' },
   tabBadge: { position: 'absolute', top: -4, right: -10, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
-  tabBadgeText: { fontFamily: FONT[800], fontSize: 9, color: '#fff' },
+  tabBadgeText: { fontFamily: FONT[700], fontSize: 10, color: '#fff' },
 });

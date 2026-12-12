@@ -81,7 +81,7 @@ export default function EarningsScreen({ navigation }) {
           <Text style={styles.loading}>Đang tải...</Text>
         ) : !data ? null : (
           <>
-            <LinearGradient colors={['#0a9c5a', '#0b6e4f', '#0f3d33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <LinearGradient colors={['#0b7a4b', '#0b7a4b']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
               <Text style={styles.heroLabel}>Tổng thu nhập ròng</Text>
               <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>{vnd(data.totalNet)}</Text>
               <View style={styles.heroPill}>
@@ -158,18 +158,18 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: colors.bg },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
-  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  title: { flex: 1, fontFamily: FONT[700], fontSize: 20, color: colors.text },
   loading: { textAlign: 'center', padding: 24, color: colors.textSubtle },
 
-  hero: { borderRadius: 20, padding: 20, marginBottom: 12, ...shadow(8, 0.16, 16) },
+  hero: { borderRadius: 16, padding: 20, marginBottom: 12, ...shadow(8, 0.16, 16) },
   heroLabel: { fontFamily: FONT[600], color: 'rgba(255,255,255,0.85)', fontSize: 13 },
-  heroValue: { fontFamily: FONT[800], color: '#fff', fontSize: 36, marginTop: 6, marginBottom: 14 },
+  heroValue: { fontFamily: FONT[700], color: '#fff', fontSize: 36, marginTop: 6, marginBottom: 14 },
   heroPill: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   heroPillText: { fontFamily: FONT[700], color: '#fff', fontSize: 12 },
 
   grid: { flexDirection: 'row', gap: 10, marginBottom: 4 },
   miniCard: { flex: 1, backgroundColor: '#fff', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },
-  num: { fontFamily: FONT[800], fontSize: 18, marginTop: 4, color: colors.text },
+  num: { fontFamily: FONT[700], fontSize: 18, marginTop: 4, color: colors.text },
   sub: { color: colors.textSubtle, fontSize: 12 },
 
   section: { fontFamily: FONT[700], fontSize: 15, color: colors.textDark, marginTop: 16, marginBottom: 10, marginHorizontal: 2 },
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   rowTotal: { marginTop: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#e3ece8' },
   rowLabel: { flex: 1, color: colors.textDark, fontSize: 14 },
   rowValue: { fontFamily: FONT[700], fontSize: 14, color: colors.text, textAlign: 'right' },
-  totalValue: { fontFamily: FONT[800], fontSize: 16, color: '#059669' },
+  totalValue: { fontFamily: FONT[700], fontSize: 16, color: '#059669' },
   bold: { fontFamily: FONT[700] },
   split: { flexDirection: 'row', marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: '#f5f9f7' },
   splitItem: { flex: 1 },

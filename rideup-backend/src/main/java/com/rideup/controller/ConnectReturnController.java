@@ -21,16 +21,16 @@ public class ConnectReturnController {
             "Link thiết lập đã hết hạn. Hãy quay lại ứng dụng RideUp (Tài xế) và bấm \"Thiết lập nhận tiền\" lần nữa.");
     }
 
-    @GetMapping(value = "/wallet/return", produces = "text/html;charset=UTF-8")
-    public String walletDone() {
-        return page("Nạp tiền thành công",
-            "Hãy quay lại ứng dụng RideUp (Tài xế) và mở lại màn Ví để xem số dư mới.");
+    @GetMapping(value = "/debt/return", produces = "text/html;charset=UTF-8")
+    public String debtPaymentDone() {
+        return page("Thanh toán nợ thành công",
+            "Hãy quay lại ứng dụng RideUp (Tài xế) và mở lại màn Công nợ để xem số nợ mới.");
     }
 
-    @GetMapping(value = "/wallet/cancel", produces = "text/html;charset=UTF-8")
-    public String walletCancel() {
-        return page("Đã huỷ nạp tiền",
-            "Bạn chưa nạp tiền. Hãy quay lại ứng dụng RideUp (Tài xế) và bấm \"Nạp tiền\" lần nữa khi cần.");
+    @GetMapping(value = "/debt/cancel", produces = "text/html;charset=UTF-8")
+    public String debtPaymentCancel() {
+        return page("Đã huỷ thanh toán",
+            "Bạn chưa thanh toán nợ. Hãy quay lại ứng dụng RideUp (Tài xế) và bấm \"Thanh toán nợ\" lần nữa khi cần.");
     }
 
     private static String page(String title, String message) {

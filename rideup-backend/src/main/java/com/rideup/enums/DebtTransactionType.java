@@ -1,7 +1,7 @@
 package com.rideup.enums;
 
-public enum WalletTransactionType {
+public enum DebtTransactionType {
     COMMISSION,
-    DEPOSIT,
+    DEBT_PAYMENT,
     DEBT_OFFSET
 }

@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   empty: { textAlign: 'center', color: '#94a3b8', paddingVertical: 16, fontFamily: FONT[500] },
   summary: { marginBottom: 12 },
   summaryLabel: { fontFamily: FONT[500], fontSize: 12, color: colors.textMuted },
-  summaryValue: { fontFamily: FONT[800], fontSize: 22, color: colors.text },
+  summaryValue: { fontFamily: FONT[700], fontSize: 22, color: colors.text },
   chart: { height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
   gridLine: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#f1f5f9' },
   barColumn: { alignItems: 'center', justifyContent: 'flex-end', height: CHART_HEIGHT },

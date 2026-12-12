@@ -146,8 +146,8 @@ export default function Picker({ value, options, isOpen, onOpen, onClose, onSele
 
 const styles = StyleSheet.create({
   trigger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 22, paddingVertical: 2 },
-  selectedText: { fontSize: 12, fontFamily: FONT[600], color: colors.textDark, flex: 1 },
-  placeholder: { fontSize: 12, color: colors.textLabel, flex: 1 },
+  selectedText: { fontSize: 14, fontFamily: FONT[600], color: colors.textDark, flex: 1 },
+  placeholder: { fontSize: 14, color: colors.textLabel, flex: 1 },
 
   screen: { flex: 1, backgroundColor: 'white', paddingHorizontal: 16 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },

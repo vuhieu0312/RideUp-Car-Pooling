@@ -75,12 +75,12 @@ export default function DetailModal({
 
 const styles = StyleSheet.create({
   top: { backgroundColor: colors.primary, paddingHorizontal: 16, paddingBottom: 10, flexDirection: 'row', alignItems: 'center' },
-  title: { fontFamily: FONT[800], fontSize: 18, color: '#fff', flex: 1 },
+  title: { fontFamily: FONT[700], fontSize: 18, color: '#fff', flex: 1 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, marginBottom: 14, ...shadow(2, 0.06, 10) },
   row: { flexDirection: 'row', paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#e2e8f0' },
   rowLabel: { width: 120, fontFamily: FONT[500], fontSize: 12, color: colors.textMuted },
   rowValue: { flex: 1, fontFamily: FONT[600], fontSize: 13, color: colors.text },
-  section: { fontFamily: FONT[800], fontSize: 13, marginBottom: 8, marginTop: 4, color: '#475569', textTransform: 'uppercase' },
+  section: { fontFamily: FONT[700], fontSize: 13, marginBottom: 8, marginTop: 4, color: '#475569', textTransform: 'uppercase' },
   warnBox: { backgroundColor: colors.pendingBg, borderRadius: radius.md, padding: 12, marginBottom: 14 },
   actions: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingTop: 12, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: '#e2e8f0' },
 });

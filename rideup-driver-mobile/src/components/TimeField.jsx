@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   title: { color: colors.textDark, fontSize: 13, fontWeight: '700' },
 
   preview: { alignItems: 'center', paddingVertical: 6, marginBottom: 4 },
-  previewTime: { fontSize: 28, fontWeight: '800', color: colors.primaryAccent, letterSpacing: 2 },
+  previewTime: { fontSize: 28, fontWeight: '700', color: colors.primaryAccent, letterSpacing: 2 },
 
   cols: { flexDirection: 'row', gap: 8, height: 220 },
   col: { flex: 1 },

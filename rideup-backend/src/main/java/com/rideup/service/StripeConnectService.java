@@ -1,13 +1,14 @@
 package com.rideup.service;
 
-import com.rideup.config.PlatformFee;
 import com.rideup.entity.Driver;
+import com.rideup.entity.DriverPayout;
 import com.rideup.entity.Payment;
 import com.rideup.enums.PaymentMethod;
 import com.rideup.enums.PaymentStatus;
 import com.rideup.enums.PayoutStatus;
 import com.rideup.exception.AppException;
 import com.rideup.exception.ErrorCode;
+import com.rideup.repository.DriverPayoutRepository;
 import com.rideup.repository.DriverRepository;
 import com.rideup.repository.PaymentRepository;
 import com.stripe.Stripe;
@@ -52,9 +53,10 @@ public class StripeConnectService {
 
     final DriverRepository driverRepository;
     final PaymentRepository paymentRepository;
+    final DriverPayoutRepository payoutRepository;
     final DriverService driverService;
-    final WalletService walletService;
-    final PlatformFee platformFee;
+    final DebtService debtService;
+    final CommissionService commissionService;
 
     @Value("${stripe.connect.country:US}")
     String country;
@@ -136,28 +138,29 @@ public class StripeConnectService {
             || payment.getStatus() != PaymentStatus.PAID || payment.getTransactionId() == null) {
             return false;
         }
+        DriverPayout payout = null;
         try {
             String chargeId = PaymentIntent.retrieve(payment.getTransactionId()).getLatestCharge();
             if (chargeId == null) return false;
             // transfer có source_transaction phải cùng tiền tệ với khoản thu nên tính trên balance transaction
             BalanceTransaction bt = BalanceTransaction.retrieve(Charge.retrieve(chargeId).getBalanceTransaction());
-            startPayout(payment, profile);
-            if (DONE.contains(payment.getPayoutStatus())) return true;
+            payout = startPayout(payment, profile);
+            if (DONE.contains(payout.getStatus())) return true;
 
-            BigDecimal net = payment.getAmount().subtract(payment.getCommissionAmount());
+            BigDecimal net = payment.getAmount().subtract(payout.getCommissionAmount());
             long driverShare = BigDecimal.valueOf(bt.getAmount()).multiply(net)
                 .divide(payment.getAmount(), 0, RoundingMode.DOWN).longValue();
             if (driverShare <= 0) return false;
 
             long transferAmount = net.signum() <= 0 ? 0
                 : BigDecimal.valueOf(driverShare)
-                    .multiply(net.subtract(payment.getDebtDeducted()))
+                    .multiply(net.subtract(payout.getDebtDeducted()))
                     .divide(net, 0, RoundingMode.DOWN)
                     .longValue();
 
             if (transferAmount <= 0) {
-                payment.setPayoutStatus(PayoutStatus.OFFSET_BY_DEBT);
-                paymentRepository.save(payment);
+                payout.setStatus(PayoutStatus.OFFSET_BY_DEBT);
+                payoutRepository.save(payout);
                 log.info("Thu nhập chuyến {} được bù hết vào nợ hoa hồng (payment={})",
                     payment.getBooking().getBookingCode(), payment.getId());
                 return true;
@@ -174,20 +177,20 @@ public class StripeConnectService {
                     .build(),
                 RequestOptions.builder().setIdempotencyKey("connect-transfer-" + payment.getId()).build());
 
-            payment.setStripeTransferId(transfer.getId());
-            payment.setPayoutStatus(PayoutStatus.COMPLETED);
-            paymentRepository.save(payment);
+            payout.setStripeTransferId(transfer.getId());
+            payout.setStatus(PayoutStatus.COMPLETED);
+            payoutRepository.save(payout);
             log.info("Đã chuyển {} {} cho tài khoản {} (payment={}, transfer={}, trừ nợ={})",
                 transferAmount, bt.getCurrency(), accountId, payment.getId(), transfer.getId(),
-                payment.getDebtDeducted());
+                payout.getDebtDeducted());
             payoutNow(accountId);
             return true;
         } catch (StripeException | RuntimeException e) {
             log.warn("Chuyển tiền cho tài xế thất bại (payment={}), sẽ thử lại sau: {}", payment.getId(), e.getMessage());
-            if (payment.getCommissionAmount() != null) {
+            if (payout != null) {
                 try {
-                    payment.setPayoutStatus(PayoutStatus.FAILED);
-                    paymentRepository.save(payment);
+                    payout.setStatus(PayoutStatus.FAILED);
+                    payoutRepository.save(payout);
                 } catch (RuntimeException ignored) {
                     log.warn("Không ghi được trạng thái lỗi payout (payment={})", payment.getId());
                 }
@@ -237,15 +240,19 @@ public class StripeConnectService {
         }
     }
 
-    private void startPayout(Payment payment, Driver profile) {
-        if (payment.getCommissionAmount() != null) return;
-        BigDecimal commission = platformFee.of(payment.getAmount());
-        BigDecimal deducted = walletService.offsetDebt(
-            profile.getId(), payment.getAmount().subtract(commission), payment.getBooking().getId());
-        payment.setCommissionAmount(commission);
-        payment.setDebtDeducted(deducted);
-        payment.setPayoutStatus(PayoutStatus.PENDING);
-        paymentRepository.save(payment);
+    private DriverPayout startPayout(Payment payment, Driver profile) {
+        return payoutRepository.findByPaymentId(payment.getId()).orElseGet(() -> {
+            BigDecimal commission = commissionService.of(payment.getAmount(), commissionService.percentOf(payment.getBooking().getTrip()));
+            BigDecimal deducted = debtService.offsetDebt(
+                profile.getId(), payment.getAmount().subtract(commission), payment.getBooking().getId());
+            return payoutRepository.save(DriverPayout.builder()
+                .payment(payment)
+                .driver(profile)
+                .commissionAmount(commission)
+                .debtDeducted(deducted)
+                .status(PayoutStatus.PENDING)
+                .build());
+        });
     }
 
 
@@ -257,7 +264,7 @@ public class StripeConnectService {
 
         if (!isConfigured() || accountId == null) {
             return new Summary(isConfigured(), false, false, false, false,
-                earnings(userId), platformFee.getPercent(), waiting.size());
+                earnings(userId), commissionService.getPercent(), waiting.size());
         }
         try {
             Account account = Account.retrieve(accountId);
@@ -272,7 +279,7 @@ public class StripeConnectService {
                 Boolean.TRUE.equals(account.getDetailsSubmitted()),
                 Boolean.TRUE.equals(account.getPayoutsEnabled()),
                 transfersActive,
-                earnings(userId), platformFee.getPercent(), stillWaiting);
+                earnings(userId), commissionService.getPercent(), stillWaiting);
         } catch (StripeException e) {
             log.error("Đọc ví Stripe Connect lỗi (driver={}): {}", profile.getId(), e.getMessage());
             throw AppException.badRequest("Không đọc được số dư từ Stripe: " + e.getMessage());
@@ -293,10 +300,10 @@ public class StripeConnectService {
     }
 
     private List<EarningItem> earnings(String userId) {
-        List<Payment> payments = paymentRepository.findTransferred(userId, DONE, PageRequest.of(0, 10));
-        return payments.stream()
-            .map(p -> new EarningItem(p.getBooking().getBookingCode(), p.getAmount(),
-                p.getCommissionAmount(), p.getDebtDeducted(), p.getPaidAt()))
+        List<DriverPayout> payouts = payoutRepository.findTransferred(userId, DONE, PageRequest.of(0, 10));
+        return payouts.stream()
+            .map(dp -> new EarningItem(dp.getPayment().getBooking().getBookingCode(), dp.getPayment().getAmount(),
+                dp.getCommissionAmount(), dp.getDebtDeducted(), dp.getPayment().getPaidAt()))
             .toList();
     }
 }

@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
-  confirmWalletDeposit, getPayoutSummary, getWalletSummary, startPayoutOnboarding,
+  confirmDebtPayment, getDebtSummary, getPayoutSummary, startPayoutOnboarding,
 } from '../api/api';
-import { useWalletDeposit } from '../hooks/useWalletDeposit';
+import { useDebtPayment } from '../hooks/useDebtPayment';
 import { colors, FONT, shadow } from '../theme';
 import { Text } from '../components/Typography';
 import { useDialog } from '../components/AppDialog';
@@ -21,8 +21,8 @@ const fmtDateTime = (s) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())} · ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 };
 
-const WALLET_TYPE_LABEL = {
-  DEPOSIT: () => 'Nạp tiền',
+const DEBT_TYPE_LABEL = {
+  DEBT_PAYMENT: () => 'Thanh toán nợ',
   COMMISSION: (t) => `Hoa hồng tiền mặt ${t.bookingCode || ''}`,
   DEBT_OFFSET: (t) => `Trừ nợ từ chuyến ${t.bookingCode || ''}`,
 };
@@ -31,26 +31,26 @@ export default function PayoutScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const dialog = useDialog();
   const [data, setData] = useState(null);
-  const [wallet, setWallet] = useState(null);
+  const [debtInfo, setDebtInfo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [snack, setSnack] = useState('');
   const openedStripe = useRef(false);
-  const depositSession = useRef(null);
-  const { deposit, loading: depositing } = useWalletDeposit();
+  const paymentSession = useRef(null);
+  const { payDebt, loading: paying } = useDebtPayment();
 
   const load = useCallback(async (quiet) => {
     if (!quiet) setLoading(true);
     try {
-      const [summary, walletData] = await Promise.all([
+      const [summary, debtData] = await Promise.all([
         getPayoutSummary(),
-        getWalletSummary().catch(() => null),
+        getDebtSummary().catch(() => null),
       ]);
       setData(summary);
-      if (walletData) setWallet(walletData);
+      if (debtData) setDebtInfo(debtData);
     } catch (e) {
-      setSnack(e.response?.data?.message || 'Không tải được thông tin ví');
+      setSnack(e.response?.data?.message || 'Không tải được thông tin công nợ');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -62,12 +62,12 @@ export default function PayoutScreen({ navigation }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
       if (st !== 'active') return;
-      if (depositSession.current) {
-        const sessionId = depositSession.current;
-        depositSession.current = null;
-        confirmWalletDeposit(sessionId)
-          .then((w) => { setWallet(w); setSnack('Đã cập nhật ví hoa hồng'); })
-          .catch(() => setSnack('Chưa ghi nhận được giao dịch nạp tiền, kéo xuống để tải lại'))
+      if (paymentSession.current) {
+        const sessionId = paymentSession.current;
+        paymentSession.current = null;
+        confirmDebtPayment(sessionId)
+          .then((d) => { setDebtInfo(d); setSnack('Đã cập nhật công nợ'); })
+          .catch(() => setSnack('Chưa ghi nhận được giao dịch thanh toán nợ, kéo xuống để tải lại'))
           .finally(() => load(true));
       } else if (openedStripe.current) {
         openedStripe.current = false;
@@ -90,24 +90,24 @@ export default function PayoutScreen({ navigation }) {
     }
   }
 
-  async function onDeposit() {
-    const result = await deposit();
+  async function onPayDebt() {
+    const result = await payDebt();
     if (result.sessionId) {
-      depositSession.current = result.sessionId;
+      paymentSession.current = result.sessionId;
     }
     if (result.success) {
-      if (result.wallet) setWallet(result.wallet);
-      setSnack('Đã cập nhật ví hoa hồng');
+      if (result.summary) setDebtInfo(result.summary);
+      setSnack('Đã cập nhật công nợ');
       load(true);
     }
   }
 
-  const overLimit = !!wallet && Number(wallet.debt) > Number(wallet.debtLimit || 0);
+  const debt = Number(debtInfo?.debt || 0);
+  const overLimit = !!debtInfo && Number(debtInfo.debt) > Number(debtInfo.debtLimit || 0);
   const ready = data && data.hasAccount && data.detailsSubmitted;
-  const walletColors = overLimit ? ['#ef4444', '#b91c1c', '#7f1d1d'] : Number(wallet?.debt) > 0 ? ['#f59e0b', '#d97706', '#92400e'] : ['#0a9c5a', '#0b6e4f', '#0f3d33'];
-  const meterPct = !wallet ? 0 : Number(wallet.debtLimit) > 0 ? Math.min(100, (Number(wallet.debt) / Number(wallet.debtLimit)) * 100) : Number(wallet.debt) > 0 ? 100 : 0;
+  const heroColors = overLimit ? ['#b91c1c', '#b91c1c'] : Number(debtInfo?.debt) > 0 ? ['#b45309', '#b45309'] : ['#0b7a4b', '#0b7a4b'];
+  const meterPct = !debtInfo ? 0 : Number(debtInfo.debtLimit) > 0 ? Math.min(100, (Number(debtInfo.debt) / Number(debtInfo.debtLimit)) * 100) : Number(debtInfo.debt) > 0 ? 100 : 0;
 
-  const debt = Number(wallet?.debt || 0);
 
   return (
     <View style={styles.container}>
@@ -115,7 +115,7 @@ export default function PayoutScreen({ navigation }) {
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.title}>Ví & công nợ</Text>
+        <Text style={styles.title}>Công nợ & nhận tiền</Text>
         <TouchableOpacity style={styles.statsBtn} onPress={() => navigation.navigate('Earnings')}>
           <Text style={styles.statsText}>Thống kê</Text>
         </TouchableOpacity>
@@ -126,56 +126,56 @@ export default function PayoutScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} />}
       >
-        {wallet && (
+        {debtInfo && (
           <>
-            <LinearGradient colors={walletColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-              <Text style={styles.heroLabel}>Số dư ví hoa hồng</Text>
-              <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>{fmtVnd(wallet.balance)}</Text>
-              <Text style={styles.heroSub}>Chuyến thu tiền mặt bị trừ {wallet.feePercent}% hoa hồng vào ví này</Text>
+            <LinearGradient colors={heroColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+              <Text style={styles.heroLabel}>Hoa hồng đang nợ</Text>
+              <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>{fmtVnd(Math.max(0, debt))}</Text>
+              <Text style={styles.heroSub}>Mỗi chuyến thu tiền mặt cộng {debtInfo.feePercent}% hoa hồng vào khoản nợ này</Text>
 
               <View style={styles.meter}>
                 <View style={[styles.meterFill, { width: `${meterPct}%` }]} />
               </View>
               <View style={styles.meterLabels}>
-                <Text style={styles.meterText}>Đang nợ {fmtVnd(wallet.debt)}</Text>
-                <Text style={styles.meterText}>Hạn mức {fmtVnd(wallet.debtLimit)}</Text>
+                <Text style={styles.meterText}>Đã dùng {Math.round(meterPct)}% hạn mức</Text>
+                <Text style={styles.meterText}>Hạn mức {fmtVnd(debtInfo.debtLimit)}</Text>
               </View>
             </LinearGradient>
 
             {overLimit && (
               <View style={styles.alert}>
                 <Text style={styles.alertText}>
-                  Hoa hồng đang nợ đã vượt hạn mức nên bạn không thể tạo chuyến, bắt đầu chuyến hay duyệt yêu cầu đặt chỗ mới. Hãy nạp tiền để tiếp tục.
+                  Hoa hồng đang nợ đã vượt hạn mức nên bạn không thể tạo chuyến, bắt đầu chuyến hay duyệt yêu cầu đặt chỗ mới. Hãy thanh toán nợ để tiếp tục.
                 </Text>
               </View>
             )}
 
             {debt > 0 && (
               <TouchableOpacity
-                style={[styles.depositBtn, (busy || depositing || !wallet.depositEnabled) && { opacity: 0.5 }]}
+                style={[styles.payDebtBtn, (busy || paying || !debtInfo.paymentEnabled) && { opacity: 0.5 }]}
                 activeOpacity={0.85}
-                onPress={onDeposit}
-                disabled={busy || depositing || !wallet.depositEnabled}
+                onPress={onPayDebt}
+                disabled={busy || paying || !debtInfo.paymentEnabled}
               >
-                {depositing && <ActivityIndicator size="small" color="#fff" />}
-                <Text style={styles.depositText}>Thanh toán nợ {fmtVnd(Math.ceil(debt))}</Text>
+                {paying && <ActivityIndicator size="small" color="#fff" />}
+                <Text style={styles.payDebtText}>Thanh toán nợ {fmtVnd(Math.ceil(debt))}</Text>
               </TouchableOpacity>
             )}
 
-            {(wallet.transactions || []).length > 0 && (
+            {(debtInfo.transactions || []).length > 0 && (
               <>
                 <Text style={styles.section}>Giao dịch gần đây</Text>
                 <View style={styles.listCard}>
-                  {wallet.transactions.slice(0, 5).map((t, idx, arr) => {
-                    const negative = Number(t.amount) < 0;
+                  {debtInfo.transactions.slice(0, 5).map((t, idx, arr) => {
+                    const increase = Number(t.amount) > 0;
                     return (
                       <View key={t.id} style={[styles.listRow, idx < arr.length - 1 && styles.listBorder]}>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={styles.rowTitle} numberOfLines={1}>{WALLET_TYPE_LABEL[t.type]?.(t) || t.type}</Text>
+                          <Text style={styles.rowTitle} numberOfLines={1}>{DEBT_TYPE_LABEL[t.type]?.(t) || t.type}</Text>
                           <Text style={styles.sub}>{fmtDateTime(t.createdAt)}</Text>
                         </View>
-                        <Text style={[styles.amount, { color: negative ? '#dc2626' : '#059669' }]}>
-                          {Number(t.amount) > 0 ? '+' : ''}{fmtVnd(t.amount)}
+                        <Text style={[styles.amount, { color: increase ? '#dc2626' : '#059669' }]}>
+                          {increase ? '+' : '−'}{fmtVnd(Math.abs(Number(t.amount)))}
                         </Text>
                       </View>
                     );
@@ -267,13 +267,13 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: colors.bg },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
-  title: { flex: 1, fontFamily: FONT[800], fontSize: 20, color: colors.text },
+  title: { flex: 1, fontFamily: FONT[700], fontSize: 20, color: colors.text },
   statsBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.primaryFaintest },
   statsText: { fontFamily: FONT[700], fontSize: 13, color: colors.primaryAccent },
 
-  hero: { borderRadius: 20, padding: 20, marginBottom: 12, ...shadow(8, 0.16, 16) },
+  hero: { borderRadius: 16, padding: 20, marginBottom: 12, ...shadow(8, 0.16, 16) },
   heroLabel: { fontFamily: FONT[600], color: 'rgba(255,255,255,0.85)', fontSize: 13 },
-  heroValue: { fontFamily: FONT[800], color: '#fff', fontSize: 34, marginTop: 6 },
+  heroValue: { fontFamily: FONT[700], color: '#fff', fontSize: 34, marginTop: 6 },
   heroSub: { color: 'rgba(255,255,255,0.78)', fontSize: 12, marginTop: 2, marginBottom: 18 },
   meter: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
   meterFill: { height: 6, borderRadius: 3, backgroundColor: '#fff' },
@@ -282,8 +282,8 @@ const styles = StyleSheet.create({
 
   alert: { backgroundColor: '#fee2e2', borderRadius: 14, padding: 12, marginBottom: 12 },
   alertText: { color: '#991b1b', fontSize: 13, lineHeight: 19 },
-  depositBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, marginBottom: 14, backgroundColor: '#dc2626', ...shadow(4, 0.2, 10, '#dc2626') },
-  depositText: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
+  payDebtBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, marginBottom: 14, backgroundColor: '#dc2626' },
+  payDebtText: { fontFamily: FONT[700], fontSize: 15, color: 'white' },
 
   section: { fontFamily: FONT[700], fontSize: 15, color: colors.textDark, marginTop: 8, marginBottom: 10, marginHorizontal: 2 },
   card: { padding: 16, marginBottom: 12, borderRadius: 16, backgroundColor: 'white', borderWidth: 1, borderColor: '#edf3f1', ...shadow(2, 0.05, 8) },

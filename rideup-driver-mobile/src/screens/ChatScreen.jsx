@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     otherBubble: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
     messageText: { fontFamily: FONT[400], fontSize: 14, lineHeight: 20, color: colors.text },
     ownText: { color: colors.textOnPrimary },
-    time: { alignSelf: 'flex-end', fontFamily: FONT[400], fontSize: 9, color: colors.textMuted, marginTop: 3 },
+    time: { alignSelf: 'flex-end', fontFamily: FONT[400], fontSize: 10, color: colors.textMuted, marginTop: 3 },
     ownTime: { color: 'rgba(255,255,255,0.78)' },
     loading: { paddingVertical: 24 },
     empty: { alignItems: 'center', paddingVertical: 28 },

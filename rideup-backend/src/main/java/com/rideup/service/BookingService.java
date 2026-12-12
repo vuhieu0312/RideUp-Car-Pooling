@@ -24,7 +24,6 @@ import com.rideup.repository.WardRepository;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -57,18 +56,14 @@ public class BookingService {
     final PaymentRepository paymentRepository;
     final ReviewRepository reviewRepository;
     final PaymentService paymentService;
-    final WalletService walletService;
+    final DebtService debtService;
     final RealtimeService realtimeService;
 
     // REQUIRES_NEW thủ công vì gọi this.expire...() trong cùng class không qua proxy nên @Transactional bị bỏ qua
     // mỗi booking 1 transaction riêng để 1 cái lỗi không kéo cả lô rollback
     final TransactionTemplate requiresNewTx;
 
-    @Value("${app.booking.pending-expiration-minutes:15}")
-    long pendingMinutes;
-
-    @Value("${app.booking.waiting-approval-expiration-hours:24}")
-    long waitingApprovalHours;
+    final SystemConfigService configService;
 
     public BookingService(BookingRepository bookingRepository,
                           ConversationService conversationService,
@@ -79,8 +74,9 @@ public class BookingService {
                           PaymentRepository paymentRepository,
                           ReviewRepository reviewRepository,
                           PaymentService paymentService,
-                          WalletService walletService,
+                          DebtService debtService,
                           RealtimeService realtimeService,
+                          SystemConfigService configService,
                           PlatformTransactionManager transactionManager) {
         this.bookingRepository = bookingRepository;
         this.conversationService = conversationService;
@@ -91,8 +87,9 @@ public class BookingService {
         this.paymentRepository = paymentRepository;
         this.reviewRepository = reviewRepository;
         this.paymentService = paymentService;
-        this.walletService = walletService;
+        this.debtService = debtService;
         this.realtimeService = realtimeService;
+        this.configService = configService;
         this.requiresNewTx = new TransactionTemplate(transactionManager);
         this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -128,7 +125,6 @@ public class BookingService {
         }
 
         // không trừ ghế lúc đặt, tài xế duyệt mới trừ
-
         if (trip.getSeatAvailable() < seats) {
             throw AppException.conflict("Chuyến chỉ còn " + trip.getSeatAvailable() + " ghế");
         }
@@ -151,7 +147,7 @@ public class BookingService {
             .seatCount(seats)
             .pricePerSeat(pricePerSeat)
             .totalAmount(total)
-            .expiresAt(LocalDateTime.now().plusMinutes(pendingMinutes))
+            .expiresAt(LocalDateTime.now().plusMinutes(configService.get().getPendingPaymentMinutes()))
             .pickupWard(pickupWard)
             .pickupAddressText(req.getPickupAddressText())
             .pickupLat(req.getPickupLat())
@@ -221,7 +217,7 @@ public class BookingService {
         Booking booking = bookingRepository.findById(bookingId)
             .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
         ensureDriverOwnsTrip(booking, driverUserId);
-        walletService.requireWithinDebtLimit(booking.getTrip().getDriver());
+        debtService.requireWithinDebtLimit(booking.getTrip().getDriver());
 
         if (booking.getStatus() != BookingStatus.WAITING_DRIVER_APPROVAL) {
             throw AppException.badRequest("Yêu cầu đặt chỗ không ở trạng thái chờ duyệt");
@@ -356,7 +352,7 @@ public class BookingService {
 
         payment.setStatus(PaymentStatus.PAID);
         payment.setPaidAt(LocalDateTime.now());
-        walletService.accrueCashCommission(payment, driverUserId);
+        debtService.accrueCashCommission(payment, driverUserId);
         paymentRepository.save(payment);
         realtimeService.bookingChanged(booking);
 
@@ -382,6 +378,7 @@ public class BookingService {
 
     @Scheduled(fixedDelayString = "${app.booking.expiration-check-ms:60000}")
     public void expireWaitingApprovalBookings() {
+        long waitingApprovalHours = configService.get().getWaitingApprovalHours();
         LocalDateTime cutoff = LocalDateTime.now().minusHours(waitingApprovalHours);
         List<Booking> expired = bookingRepository
             .findByStatusAndExpiresAtBefore(BookingStatus.WAITING_DRIVER_APPROVAL, cutoff);
@@ -439,6 +436,7 @@ public class BookingService {
         if (booking == null || booking.getStatus() != BookingStatus.WAITING_DRIVER_APPROVAL) return;
 
         BookingStatus prevStatus = booking.getStatus();
+        long waitingApprovalHours = configService.get().getWaitingApprovalHours();
 
         // huỷ Stripe hold, tiền về khách
         try {

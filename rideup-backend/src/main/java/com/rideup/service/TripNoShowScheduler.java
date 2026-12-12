@@ -5,7 +5,6 @@ import com.rideup.enums.TripStatus;
 import com.rideup.repository.TripRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -19,12 +18,11 @@ public class TripNoShowScheduler {
 
     private final TripRepository tripRepository;
     private final TripService tripService;
-
-    @Value("${app.trip.no-show-cancel-minutes:15}")
-    private int graceMinutes;
+    private final SystemConfigService configService;
 
     @Scheduled(fixedDelayString = "${app.trip.no-show-check-ms:60000}")
     public void cancelNoShowTrips() {
+        int graceMinutes = configService.get().getNoShowCancelMinutes();
         LocalDateTime deadline = LocalDateTime.now(TripService.VN_ZONE).minusMinutes(graceMinutes);
         List<Trip> late = tripRepository.findByStatusInAndDepartureTimeBefore(
                 List.of(TripStatus.OPEN, TripStatus.FULL), deadline);

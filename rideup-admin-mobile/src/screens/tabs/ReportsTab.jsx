@@ -146,7 +146,7 @@ export default function ReportsTab({
 const styles = StyleSheet.create({
   selected: { borderWidth: 1.5, borderColor: accent.green },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 12 },
-  title: { fontFamily: FONT[800], fontSize: 15, color: colors.text },
+  title: { fontFamily: FONT[700], fontSize: 15, color: colors.text },
   meta: { fontFamily: FONT[500], fontSize: 12, color: colors.textMuted, marginTop: 2 },
   parties: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#f8fafc', borderRadius: 12, padding: 12, marginBottom: 10 },
   partyLabel: { fontFamily: FONT[500], fontSize: 11, color: colors.textMuted },
@@ -158,5 +158,5 @@ const styles = StyleSheet.create({
   selectAll: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   selectAllText: { fontFamily: FONT[600], fontSize: 13, color: '#334155' },
   bulk: { backgroundColor: '#ecfdf5' },
-  bulkTitle: { fontFamily: FONT[800], fontSize: 14, color: colors.text },
+  bulkTitle: { fontFamily: FONT[700], fontSize: 14, color: colors.text },
 });
