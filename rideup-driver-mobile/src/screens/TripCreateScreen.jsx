@@ -39,23 +39,35 @@ export default function TripCreateScreen({ navigation }) {
       .catch(() => {});
   }, []);
 
+  // xoá danh sách cũ ngay khi đổi tỉnh, bỏ qua response của tỉnh trước nếu về muộn
   useEffect(() => {
+    let alive = true;
+    setPickupWards([]);
     if (form.startProvinceId) {
-      listWards(form.startProvinceId).then(setPickupWards).catch(() => setPickupWards([]));
-    } else {
-      setPickupWards([]);
+      listWards(form.startProvinceId)
+        .then((list) => { if (alive) setPickupWards(list || []); })
+        .catch(() => { if (alive) setPickupWards([]); });
     }
+    return () => { alive = false; };
   }, [form.startProvinceId]);
 
   useEffect(() => {
+    let alive = true;
+    setDropoffWards([]);
     if (form.endProvinceId) {
-      listWards(form.endProvinceId).then(setDropoffWards).catch(() => setDropoffWards([]));
-    } else {
-      setDropoffWards([]);
+      listWards(form.endProvinceId)
+        .then((list) => { if (alive) setDropoffWards(list || []); })
+        .catch(() => { if (alive) setDropoffWards([]); });
     }
+    return () => { alive = false; };
   }, [form.endProvinceId]);
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+
+  // đổi tỉnh thì bỏ các phường đã chọn của tỉnh cũ
+  const selectProvince = (provinceField, wardField) => (id) => setForm((f) => (
+    f[provinceField] === id ? f : { ...f, [provinceField]: id, [wardField]: [] }
+  ));
 
   useEffect(() => {
     listMyVehicles()
@@ -141,7 +153,7 @@ export default function TripCreateScreen({ navigation }) {
             isOpen={openPicker === 'fromP'}
             onOpen={() => setOpenPicker('fromP')}
             onClose={() => setOpenPicker(null)}
-            onSelect={(id) => { set('startProvinceId')(id); setOpenPicker(null); }}
+            onSelect={(id) => { selectProvince('startProvinceId', 'pickupWardIds')(id); setOpenPicker(null); }}
             recentKey="tripFrom"
           />
           <WardMultiPicker
@@ -158,7 +170,7 @@ export default function TripCreateScreen({ navigation }) {
             isOpen={openPicker === 'toP'}
             onOpen={() => setOpenPicker('toP')}
             onClose={() => setOpenPicker(null)}
-            onSelect={(id) => { set('endProvinceId')(id); setOpenPicker(null); }}
+            onSelect={(id) => { selectProvince('endProvinceId', 'dropoffWardIds')(id); setOpenPicker(null); }}
             recentKey="tripTo"
           />
           <WardMultiPicker

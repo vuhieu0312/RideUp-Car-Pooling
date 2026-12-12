@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createBooking, listProvinces, listWards } from '../api/api';
+import { createBooking, getMyProfile, listProvinces, listWards } from '../api/api';
 import { usePayment } from '../hooks/usePayment';
 import LocationMapPicker from '../components/LocationMapPicker';
 import { colors, FONT, shadow } from '../theme';
@@ -31,8 +31,19 @@ export default function BookingCreateScreen({ route, navigation }) {
   const [provinces, setProvinces] = useState([]);
   const [loadingWards, setLoadingWards] = useState(false);
   const [note, setNote] = useState('');
+  const [passengerName, setPassengerName] = useState('');
+  const [passengerPhone, setPassengerPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    getMyProfile()
+      .then((p) => {
+        setPassengerName((cur) => cur || p?.fullName || '');
+        setPassengerPhone((cur) => cur || p?.phoneNumber || p?.phone || '');
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!trip) return;
@@ -109,6 +120,8 @@ export default function BookingCreateScreen({ route, navigation }) {
     if (n > trip.seatAvailable) { setError(`Chuyến chỉ còn ${trip.seatAvailable} ghế`); return; }
     if (!pickupWardId) { setError('Vui lòng chọn Phường/Xã cho điểm đón'); return; }
     if (!dropoffWardId) { setError('Vui lòng chọn Phường/Xã cho điểm trả'); return; }
+    if (!passengerName.trim()) { setError('Vui lòng nhập tên hành khách'); return; }
+    if (!/^(0\d{9}|\+84\d{9,10})$/.test(passengerPhone.trim())) { setError('Số điện thoại hành khách không hợp lệ'); return; }
     if (!isLocationComplete(pickup)) { setError('Vui lòng ghim vị trí và nhập địa chỉ chi tiết cho điểm đón'); return; }
     if (!isLocationComplete(dropoff)) { setError('Vui lòng ghim vị trí và nhập địa chỉ chi tiết cho điểm trả'); return; }
 
@@ -127,6 +140,8 @@ export default function BookingCreateScreen({ route, navigation }) {
         dropoffLat: dropoff.lat,
         dropoffLng: dropoff.lng,
         note: note || null,
+        passengerName: passengerName.trim(),
+        passengerPhone: passengerPhone.trim(),
       });
       const booking = response?.data || response;
 
@@ -217,6 +232,12 @@ export default function BookingCreateScreen({ route, navigation }) {
             <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Thông tin hành khách</Text>
+          <TextInput style={styles.input} placeholder="Tên hành khách" placeholderTextColor="#a4b2ae" value={passengerName} onChangeText={setPassengerName} maxLength={100} />
+          <TextInput style={[styles.input, styles.inputGap]} placeholder="Số điện thoại" placeholderTextColor="#a4b2ae" keyboardType="phone-pad" value={passengerPhone} onChangeText={setPassengerPhone} maxLength={13} />
+        </View>
 
         <View style={styles.card}>
           <View style={styles.seatRow}>
@@ -337,6 +358,7 @@ export default function BookingCreateScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  inputGap: { marginTop: 10 },
   container: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingHorizontal: 14, paddingBottom: 8, backgroundColor: colors.primary },
   backBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginRight: 12 },

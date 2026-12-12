@@ -8,40 +8,21 @@ import {
   cancelBooking,
   createDriverReview,
   createReport,
+  getMyBooking,
   listMyBookings,
   listMyConversations,
   listReceivedComplaints,
   listSubmittedComplaints,
 } from '../api/api';
 import { usePayment } from '../hooks/usePayment';
-import { useDialog } from '../components/AppDialog';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
 import { NOTIFICATIONS_CHANGED } from '../hooks/useUnreadNotifications';
 import { loadUnreadChatBookingIds } from '../utils/chatUnread';
 import { colors, shadow } from '../theme';
 import { Text } from '../components/Typography';
 import ComplaintFormModal from '../components/ComplaintFormModal';
-
-const STATUS_META = {
-  PENDING_PAYMENT: { icon: 'credit-card-outline', label: 'Chờ thanh toán', bg: colors.pendingBg, fg: '#92400e' },
-  WAITING_DRIVER_APPROVAL: { icon: 'clock-outline', label: 'Chờ tài xế duyệt', bg: colors.pendingBg, fg: '#92400e' },
-  CONFIRMED: { icon: 'check-circle-outline', label: 'Đã xác nhận', bg: colors.successBg, fg: colors.successDark },
-  COMPLETED: { icon: 'check-all', label: 'Hoàn thành', bg: colors.successBg, fg: colors.successDark },
-  REJECTED_BY_DRIVER: { icon: 'close-circle-outline', label: 'Tài xế từ chối', bg: colors.dangerBg, fg: colors.dangerText },
-  CANCELLED_BY_USER: { icon: 'close-circle-outline', label: 'Bạn đã huỷ', bg: colors.dangerBg, fg: colors.dangerText },
-  CANCELLED_BY_DRIVER: { icon: 'close-circle-outline', label: 'Tài xế huỷ chuyến', bg: colors.dangerBg, fg: colors.dangerText },
-  CANCELLED_PAYMENT_FAILED: { icon: 'alert-circle-outline', label: 'Huỷ (thanh toán lỗi)', bg: colors.dangerBg, fg: colors.dangerText },
-  EXPIRED: { icon: 'timer-sand', label: 'Hết hạn', bg: colors.dangerBg, fg: colors.dangerText },
-};
-
-const PAYMENT_STATUS_META = {
-  PENDING: { icon: 'clock-outline', label: 'Chờ thanh toán', fg: '#92400e' },
-  HOLDING: { icon: 'lock-outline', label: 'Đã đặt cọc', fg: '#15803d' },
-  PAID: { icon: 'check-circle-outline', label: 'Đã thanh toán', fg: '#15803d' },
-  FAILED: { icon: 'alert-circle-outline', label: 'Thanh toán lỗi', fg: colors.dangerText },
-  VOIDED: { icon: 'minus-circle-outline', label: 'Đã huỷ thanh toán', fg: colors.textSubtle },
-  REFUNDED: { icon: 'undo-variant', label: 'Đã hoàn tiền', fg: colors.textSubtle },
-};
+import CancelBookingSheet from '../components/CancelBookingSheet';
+import { CHAT_CLOSED_STATUSES, PAYMENT_STATUS_META, STATUS_META } from '../utils/bookingStatus';
 
 const FILTERS = [
   { key: 'ALL', label: 'Tất cả' },
@@ -50,13 +31,10 @@ const FILTERS = [
   { key: 'CANCELED', label: 'Đã hủy' },
 ];
 
-const CHAT_CLOSED_STATUSES = ['COMPLETED', 'CANCELLED_BY_USER', 'CANCELLED_BY_DRIVER', 'CANCELLED_PAYMENT_FAILED', 'EXPIRED', 'REJECTED_BY_DRIVER'];
-
 export default function MyBookingsScreen({ navigation }) {
   const { doLogout } = useAuth();
   const insets = useSafeAreaInsets();
   const { pay: payWithStripe, loading: payLoading } = usePayment();
-  const dialog = useDialog();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
@@ -71,6 +49,9 @@ export default function MyBookingsScreen({ navigation }) {
   const [submittedComplaints, setSubmittedComplaints] = useState([]);
   const [receivedComplaints, setReceivedComplaints] = useState([]);
   const [reportBooking, setReportBooking] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+  const [cancelError, setCancelError] = useState('');
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportError, setReportError] = useState('');
   const [reportsLoaded, setReportsLoaded] = useState(false);
@@ -139,29 +120,6 @@ export default function MyBookingsScreen({ navigation }) {
     return `${from} → ${to}`;
   }
 
-  function showDetail(b) {
-    const meta = STATUS_META[b.status] || { label: b.status };
-    const pm = PAYMENT_STATUS_META[b.paymentStatus] || {};
-    const lines = [
-      `Mã: ${b.bookingCode}`,
-      `Trạng thái: ${meta.label}`,
-      `Khởi hành: ${fmtDeparture(b.tripDeparture)}`,
-      `Điểm đón: ${place(b.pickupWardName, b.tripStartProvince, b.pickupAddressText)}`,
-      `Điểm trả: ${place(b.dropoffWardName, b.tripEndProvince, b.dropoffAddressText)}`,
-      `Tài xế: ${b.driverName || '—'}`,
-    ];
-    if (b.driverPhone) lines.push(`Điện thoại tài xế: ${b.driverPhone}`);
-    if (b.tripPlate) lines.push(`Xe: ${[b.tripVehicle, b.tripPlate].filter(Boolean).join(' · ')}`);
-    lines.push(
-      `Số ghế: ${b.seatCount} × ${fmtMoney(b.pricePerSeat)}`,
-      `Tổng tiền: ${fmtMoney(b.totalAmount)}`,
-      `Thanh toán: ${pm.label || b.paymentStatus || '—'}`,
-    );
-    if (b.note) lines.push(`Ghi chú: ${b.note}`);
-    if (b.cancelReason) lines.push(`Lý do huỷ: ${b.cancelReason}`);
-    dialog.alert('Chi tiết yêu cầu đặt chỗ', lines.join('\n'));
-  }
-
   function matchesFilter(b) {
     if (filter === 'ALL') return true;
     if (filter === 'ACTIVE') return [
@@ -188,37 +146,35 @@ export default function MyBookingsScreen({ navigation }) {
   };
 
   async function doCancel(b) {
-    const cancellable = ['PENDING_PAYMENT', 'WAITING_DRIVER_APPROVAL', 'CONFIRMED'].includes(b.status);
-    if (!cancellable) return;
-
-    const isStripe = b.paymentMethod === 'STRIPE';
-    const hasMoney = ['HOLDING', 'PAID'].includes(b.paymentStatus);
-    let detail = 'Bạn có chắc muốn huỷ yêu cầu đặt chỗ này?';
-    if (isStripe && hasMoney) {
-      detail = 'Bạn sẽ được hoàn lại toàn bộ tiền đặt cọc.';
-    } else if (isStripe && b.paymentStatus === 'PENDING') {
-      detail = 'Bạn chưa thanh toán. Yêu cầu đặt chỗ sẽ được huỷ và không có giao dịch nào xảy ra.';
-    }
-
-    const ok = await dialog.confirm({
-      title: 'Xác nhận huỷ yêu cầu đặt chỗ',
-      message: detail,
-      confirmText: hasMoney ? 'Huỷ & hoàn tiền' : 'Huỷ yêu cầu đặt chỗ',
-      cancelText: 'Không',
-      danger: true,
-    });
-    if (!ok) return;
-
     try {
-      await cancelBooking(b.id, 'Khách hủy từ app');
-      setActionMsg(
-        isStripe && hasMoney
-          ? 'Đã huỷ. Tiền sẽ được hoàn về trong vài ngày.'
-          : 'Đã huỷ yêu cầu đặt chỗ'
-      );
+      const fresh = await getMyBooking(b.id);
+      setBookings((prev) => prev.map((x) => (x.id === fresh.id ? fresh : x)));
+      if (!fresh.canCancel) {
+        setActionMsg(fresh.status === 'CONFIRMED' ? 'Đã quá thời hạn huỷ yêu cầu đặt chỗ' : 'Yêu cầu đặt chỗ không thể huỷ');
+        return;
+      }
+      setCancelError('');
+      setCancelTarget(fresh);
+    } catch (e) {
+      setActionMsg(e.response?.data?.message || 'Lỗi tải yêu cầu đặt chỗ');
+    }
+  }
+
+  async function submitCancel(reason) {
+    const b = cancelTarget;
+    if (!b) return;
+    const refunded = b.paymentMethod === 'STRIPE' && b.paymentStatus === 'HOLDING';
+    setCancelSubmitting(true);
+    setCancelError('');
+    try {
+      await cancelBooking(b.id, reason);
+      setCancelTarget(null);
+      setActionMsg(refunded ? 'Đã huỷ. Khoản tiền tạm giữ trên thẻ đã được huỷ.' : 'Đã huỷ yêu cầu đặt chỗ');
       load();
     } catch (e) {
-      setActionMsg(e.response?.data?.message || 'Lỗi huỷ');
+      setCancelError(e.response?.data?.message || 'Lỗi huỷ');
+    } finally {
+      setCancelSubmitting(false);
     }
   }
 
@@ -395,7 +351,7 @@ export default function MyBookingsScreen({ navigation }) {
         renderItem={({ item: b }) => {
           const meta = STATUS_META[b.status] || { label: b.status, bg: colors.pendingBg, fg: '#92400e' };
           const conversation = conversationByBooking[b.id];
-          const canCancel = ['PENDING_PAYMENT', 'WAITING_DRIVER_APPROVAL', 'CONFIRMED'].includes(b.status);
+          const canCancel = b.canCancel;
           // chỉ cần trả tiền khi PENDING_PAYMENT + STRIPE + paymentStatus còn PENDING
           const canPay = b.status === 'PENDING_PAYMENT'
             && b.paymentMethod === 'STRIPE'
@@ -464,7 +420,7 @@ export default function MyBookingsScreen({ navigation }) {
               <View style={styles.actionsRow}>
                   <TouchableOpacity
                     style={[styles.detailBtn, b.status === 'COMPLETED' && styles.completedActionButton]}
-                    onPress={() => showDetail(b)}
+                    onPress={() => navigation.navigate('BookingDetail', { bookingId: b.id, booking: b })}
                   >
                     <Text style={styles.detailBtnText}>Xem chi tiết</Text>
                   </TouchableOpacity>
@@ -580,6 +536,13 @@ export default function MyBookingsScreen({ navigation }) {
           </View>
         </View>
       </Modal>
+      <CancelBookingSheet
+        booking={cancelTarget}
+        submitting={cancelSubmitting}
+        error={cancelError}
+        onClose={() => { if (!cancelSubmitting) setCancelTarget(null); }}
+        onSubmit={submitCancel}
+      />
       <ComplaintFormModal
         visible={!!reportBooking}
         submitting={reportSubmitting}

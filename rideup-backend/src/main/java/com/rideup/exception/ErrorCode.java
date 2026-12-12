@@ -35,7 +35,7 @@ public enum ErrorCode {
     BOOKING_LOCATION_OUT_OF_RANGE   (1033, "Điểm đón/trả phải trong vòng 20km so với trung tâm phường/xã", HttpStatus.BAD_REQUEST),
     BOOKING_POINT_NOT_FOUND         (1040, "Điểm đón/trả đã chọn không thuộc chuyến này", HttpStatus.BAD_REQUEST),
     BOOKING_CANCEL_NOT_ALLOWED      (1041, "Không thể huỷ yêu cầu đặt chỗ ở trạng thái hiện tại", HttpStatus.BAD_REQUEST),
-    BOOKING_CANCEL_TOO_LATE         (1042, "Chỉ huỷ yêu cầu đặt chỗ trước giờ khởi hành ít nhất 1 giờ", HttpStatus.BAD_REQUEST),
+    BOOKING_CANCEL_TOO_LATE         (1042, "Đã quá thời hạn huỷ yêu cầu đặt chỗ", HttpStatus.BAD_REQUEST),
     PAYMENT_NOT_FOUND               (1031, "Không tìm thấy thanh toán",              HttpStatus.NOT_FOUND),
     PAYMENT_CONFIRM_NOT_ALLOWED     (1032, "Không thể xác nhận thanh toán",            HttpStatus.BAD_REQUEST),
     PAYMENT_REFUND_FAILED           (1044, "Hoàn tiền VNPAY thất bại",                HttpStatus.BAD_REQUEST),

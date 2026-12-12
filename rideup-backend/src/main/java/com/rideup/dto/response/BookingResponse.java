@@ -50,6 +50,8 @@ public class BookingResponse {
     LocalDateTime expiresAt;
     LocalDateTime cancelledAt;
     String cancelReason;
+    Boolean canCancel;
+    LocalDateTime cancelDeadline;
     LocalDateTime createdAt;
     LocalDateTime updatedAt;
 
@@ -62,6 +64,8 @@ public class BookingResponse {
     String driverName;
     String driverId;
     String driverPhone;
+    String driverAvatar;
+    BigDecimal driverRating;
     String tripPlate;
     String tripVehicle;
     Boolean canReviewDriver;

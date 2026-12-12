@@ -31,6 +31,7 @@ const GROUPS = [
       { name: 'waitingApprovalHours', label: 'Chờ tài xế duyệt', hint: 'Quá hạn thì yêu cầu đặt chỗ hết hạn', suffix: 'giờ', min: 1, max: 72 },
       { name: 'startEarlyMinutes', label: 'Bắt đầu chuyến sớm', hint: 'Tài xế được bắt đầu trước giờ khởi hành', suffix: 'phút', min: 0, max: 120 },
       { name: 'noShowCancelMinutes', label: 'Tự huỷ khi tài xế không chạy', hint: 'Tính từ giờ khởi hành', suffix: 'phút', min: 5, max: 180 },
+      { name: 'customerCancelBeforeMinutes', label: 'Khách huỷ yêu cầu đã duyệt', hint: 'Chậm nhất trước giờ khởi hành', suffix: 'phút', min: 0, max: 1440 },
     ],
   },
 ];

@@ -16,6 +16,7 @@ import AccountScreen from '../screens/AccountScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
 import ChangePasswordScreen from '../screens/ChangePasswordScreen';
 import ChatScreen from '../screens/ChatScreen';
+import BookingDetailScreen from '../screens/BookingDetailScreen';
 import { colors } from '../theme';
 
 const RootStack = createNativeStackNavigator();
@@ -41,6 +42,7 @@ function MyBookingsTab() {
   return (
     <MyBookingsStack.Navigator screenOptions={{ headerShown: false }}>
       <MyBookingsStack.Screen name="MyBookings" component={MyBookingsScreen} />
+      <MyBookingsStack.Screen name="BookingDetail" component={BookingDetailScreen} />
       <MyBookingsStack.Screen name="Chat" component={ChatScreen} />
     </MyBookingsStack.Navigator>
   );

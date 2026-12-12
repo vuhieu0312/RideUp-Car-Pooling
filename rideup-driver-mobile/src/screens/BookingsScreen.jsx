@@ -11,10 +11,11 @@ import {
   listReceivedComplaints,
   listSubmittedComplaints,
   rejectBooking,
+  resolveMediaUrl,
 } from '../api/api';
-import { colors, shadow } from '../theme';
-import IconText from '../components/IconText';
+import { FONT, colors, shadow } from '../theme';
 import BookingMap from '../components/BookingMap';
+import AuthAvatarImage from '../components/AuthAvatarImage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../components/Typography';
 import { useDialog } from '../components/AppDialog';
@@ -40,12 +41,6 @@ const FILTERS = [
   { key: 'PENDING', label: 'Chờ duyệt', statuses: ['WAITING_DRIVER_APPROVAL'], empty: 'Không có khách nào đang chờ bạn duyệt.' },
   { key: 'CONFIRMED', label: 'Đã nhận', statuses: ['CONFIRMED'], empty: 'Chưa có khách nào được duyệt.' },
   { key: 'COMPLETED', label: 'Hoàn thành', statuses: ['COMPLETED'], empty: 'Chưa có chuyến đi nào hoàn thành.' },
-  {
-    key: 'CANCELLED',
-    label: 'Huỷ / Từ chối',
-    statuses: ['REJECTED_BY_DRIVER', 'CANCELLED_BY_USER', 'CANCELLED_BY_DRIVER', 'CANCELLED_PAYMENT_FAILED', 'EXPIRED'],
-    empty: 'Không có yêu cầu đặt chỗ bị huỷ hoặc từ chối.',
-  },
 ];
 
 const CHAT_CLOSED_STATUSES = ['COMPLETED', 'CANCELLED_BY_USER', 'CANCELLED_BY_DRIVER', 'CANCELLED_PAYMENT_FAILED', 'EXPIRED', 'REJECTED_BY_DRIVER'];
@@ -315,7 +310,7 @@ export default function BookingsScreen({ navigation, route }) {
         ListEmptyComponent={
           !loading ? (
             <View style={styles.emptyBox}>
-              <Text style={styles.muted}>{bookings.length === 0 ? 'Chuyến này chưa có khách đặt.' : activeFilter.empty}</Text>
+              <Text style={styles.muted}>{FILTERS.every((f) => counts[f.key] === 0) ? 'Chuyến này chưa có khách đặt.' : activeFilter.empty}</Text>
             </View>
           ) : <Text style={styles.muted}>Đang tải...</Text>
         }
@@ -332,58 +327,49 @@ export default function BookingsScreen({ navigation, route }) {
           };
           const payMeta = PAY_META[b.paymentStatus] || { icon: 'wallet-outline', label: b.paymentStatus || '—' };
           const isCash = b.paymentMethod === 'CASH';
+          const payText = isCash ? 'Tiền mặt' : `Thẻ quốc tế (Stripe) · ${payMeta.label}`;
+          const avatarUrl = resolveMediaUrl(b.userAvatar);
           return (
             <View style={styles.card}>
               <View style={styles.cardHead}>
+                {avatarUrl ? (
+                  <AuthAvatarImage size={52} uri={avatarUrl} />
+                ) : (
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{(b.userName || '?').trim().charAt(0).toUpperCase()}</Text>
+                  </View>
+                )}
                 <View style={styles.bookingSummary}>
-                  <Text style={styles.code}>Mã: <Text style={{ fontWeight: '700' }}>{b.bookingCode}</Text></Text>
-                  <Text style={styles.muted}>Khởi hành: {fmtTime(b.tripDeparture)}</Text>
-                  <Text style={styles.muted}>{payMeta.label}{isCash ? ' · Tiền mặt' : ''}</Text>
+                  <Text style={styles.customerName}>{b.userName || '—'}</Text>
+                  <Text style={styles.seatText}>{b.seatCount} ghế</Text>
+                  <Text style={styles.totalText}>Tổng tiền: <Text style={styles.totalValue}>{fmtMoney(b.totalAmount)}</Text></Text>
+                  {!!b.customerPhone && (
+                    <View style={styles.phoneInline}>
+                      <MaterialCommunityIcons name="phone-outline" size={15} color={colors.textDark} />
+                      <Text style={styles.phoneNumber}>{b.customerPhone}</Text>
+                    </View>
+                  )}
                 </View>
                 <View style={[styles.badge, { backgroundColor: meta.bg }]}>
-                  {!!meta.icon && <MaterialCommunityIcons name={meta.icon} size={12} color={meta.fg} />}
-                  <Text numberOfLines={1} style={[styles.badgeText, { color: meta.fg }]}>{meta.label}</Text>
+                  <Text numberOfLines={1} style={[styles.badgeText, { color: meta.fg }]}>{meta.label.toUpperCase()}</Text>
                 </View>
               </View>
 
-              <View style={styles.separator} />
-
-              <View style={styles.metrics}>
-                <View style={styles.metric}><Text style={styles.metricLabel}>Khách</Text><Text style={styles.metricValue}>{b.userName || '—'}</Text></View>
-                <View style={styles.metric}><Text style={styles.metricLabel}>Ghế</Text><Text style={styles.metricValue}>{b.seatCount}</Text></View>
-                <View style={styles.metric}><Text style={styles.metricLabel}>Tổng</Text><Text style={[styles.metricValue, { color: colors.success }]}>{fmtMoney(b.totalAmount)}</Text></View>
+              <View style={styles.infoBox}>
+                <RouteStop label="ĐIỂM ĐÓN" province={b.tripStartProvince} ward={b.pickupWardName} address={b.pickupAddressText} />
+                <RouteStop label="ĐIỂM ĐẾN" province={b.tripEndProvince} ward={b.dropoffWardName} address={b.dropoffAddressText} last />
+                <View style={styles.infoDivider} />
+                <Text style={styles.infoLine}><Text style={styles.infoKey}>Hình thức thanh toán: </Text>{payText}</Text>
+                <Text style={styles.infoLine}>
+                  <Text style={styles.infoKey}>Ghi chú của khách: </Text>
+                  {b.note ? b.note : <Text style={styles.infoEmpty}>Không có</Text>}
+                </Text>
               </View>
 
-              {!!b.customerPhone && (
-                <View style={styles.phoneRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.phoneLabel}>Số điện thoại khách</Text>
-                    <Text style={styles.phoneNumber}>{b.customerPhone}</Text>
-                  </View>
-                  <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL(`tel:${b.customerPhone}`)}>
-                    <MaterialCommunityIcons name="phone" size={15} color="#fff" />
-                    <Text style={styles.callBtnText}>Gọi</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-
-              {!!b.pickupWardName && (
-                <IconText name="map-marker-outline" size={14} textStyle={styles.muted}>Phường/xã đón: {[b.pickupWardName, b.tripStartProvince].filter(Boolean).join(', ')}</IconText>
-              )}
-              {!!b.pickupAddressText && (
-                <Text style={styles.muted}>Địa chỉ đón chi tiết: {b.pickupAddressText}</Text>
-              )}
-              {!!b.dropoffWardName && (
-                <IconText name="flag-outline" size={14} textStyle={styles.muted}>Phường/xã trả: {[b.dropoffWardName, b.tripEndProvince].filter(Boolean).join(', ')}</IconText>
-              )}
-              {!!b.dropoffAddressText && (
-                <Text style={styles.muted}>Địa chỉ trả chi tiết: {b.dropoffAddressText}</Text>
-              )}
               <BookingMap
                 pickup={hasPoint(b.pickupLat, b.pickupLng) ? { lat: Number(b.pickupLat), lng: Number(b.pickupLng) } : null}
                 dropoff={hasPoint(b.dropoffLat, b.dropoffLng) ? { lat: Number(b.dropoffLat), lng: Number(b.dropoffLng) } : null}
               />
-              {!!b.note && <Text style={styles.note}>{b.note}</Text>}
               {b.driverReviewRating != null && (
                 <View style={styles.reviewCard}>
                   <Text style={styles.reviewLabel}>Đánh giá của khách</Text>
@@ -402,54 +388,54 @@ export default function BookingsScreen({ navigation, route }) {
               )}
 
               <View style={styles.actions}>
+                {!!b.customerPhone && (
+                  <TouchableOpacity style={styles.pillBtn} onPress={() => Linking.openURL(`tel:${b.customerPhone}`)}>
+                    <MaterialCommunityIcons name="phone" size={18} color={colors.textDark} />
+                    <Text style={styles.pillText}>Gọi</Text>
+                  </TouchableOpacity>
+                )}
                 {!!conversation && !CHAT_CLOSED_STATUSES.includes(b.status) && (
-                <TouchableOpacity
-                  style={[styles.btn, styles.btnChat]}
-                  onPress={() => navigation.navigate('Chat', {
-                    conversationId: conversation.conversationId,
-                    bookingId: b.id,
-                    name: b.userName,
-                  })}
-                >
-                  <IconText name="message-text-outline" size={14} center textStyle={styles.btnChatText}>
-                    Chat với khách
-                  </IconText>
-                  {chatUnread.has(b.id) && <View style={styles.unreadDot} />}
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.pillBtn}
+                    onPress={() => navigation.navigate('Chat', {
+                      conversationId: conversation.conversationId,
+                      bookingId: b.id,
+                      name: b.userName,
+                    })}
+                  >
+                    <MaterialCommunityIcons name="message-text-outline" size={18} color={colors.textDark} />
+                    <Text style={styles.pillText}>Chat</Text>
+                    {chatUnread.has(b.id) && <View style={styles.unreadDot} />}
+                  </TouchableOpacity>
                 )}
                 {b.status === 'COMPLETED' && !!b.customerId && reportsLoaded && (
                   scopedSubmittedComplaints.some((complaint) => complaint.bookingId === b.id) ? (
-                    <TouchableOpacity style={[styles.btn, styles.btnDisabled]} disabled>
-                      <Text style={styles.btnDisabledText}>Đã khiếu nại</Text>
+                    <TouchableOpacity style={[styles.pillBtn, styles.btnDisabled]} disabled>
+                      <Text style={styles.pillText}>Đã khiếu nại</Text>
                     </TouchableOpacity>
                   ) : (
-                    <TouchableOpacity
-                      style={[styles.btn, styles.btnComplaint]}
-                      onPress={() => { setReportError(''); setReportBooking(b); }}
-                    >
-                      <Text style={styles.btnComplaintText}>Khiếu nại khách</Text>
+                    <TouchableOpacity style={styles.pillBtn} onPress={() => { setReportError(''); setReportBooking(b); }}>
+                      <Text style={styles.pillText}>Khiếu nại khách</Text>
                     </TouchableOpacity>
                   )
                 )}
                 {b.status === 'WAITING_DRIVER_APPROVAL' && (
                   <>
-                    <TouchableOpacity style={[styles.btn, styles.btnDanger]} onPress={() => doReject(b)}>
-                      <Text style={styles.btnDangerText}>Từ chối</Text>
+                    <TouchableOpacity style={styles.pillBtn} onPress={() => doReject(b)}>
+                      <MaterialCommunityIcons name="close-circle" size={18} color={colors.textDark} />
+                      <Text style={styles.pillText}>Từ chối</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={() => doConfirm(b)}>
-                      <Text style={styles.btnPrimaryText}>Duyệt</Text>
+                    <TouchableOpacity style={[styles.pillBtn, styles.pillPrimary]} onPress={() => doConfirm(b)}>
+                      <MaterialCommunityIcons name="check-circle" size={18} color="#fff" />
+                      <Text style={styles.pillPrimaryText}>Duyệt</Text>
                     </TouchableOpacity>
                   </>
                 )}
-                {b.status === 'CONFIRMED' && (
-                  <>
-                    {isCash && b.paymentStatus !== 'PAID' && b.tripStatus === 'STARTED' && (
-                      <TouchableOpacity style={[styles.btn, styles.btnSecondary]} onPress={() => doConfirmCash(b)}>
-                        <Text style={styles.btnSecondaryText}>Đã nhận tiền</Text>
-                      </TouchableOpacity>
-                    )}
-                    {/* Sau khi trip STARTED, booking tự động flip sang COMPLETED khi trip kết thúc. */}
-                  </>
+                {b.status === 'CONFIRMED' && isCash && b.paymentStatus !== 'PAID' && b.tripStatus === 'STARTED' && (
+                  <TouchableOpacity style={[styles.pillBtn, styles.pillPrimary]} onPress={() => doConfirmCash(b)}>
+                    <MaterialCommunityIcons name="cash-check" size={18} color="#fff" />
+                    <Text style={styles.pillPrimaryText}>Đã nhận tiền</Text>
+                  </TouchableOpacity>
                 )}
               </View>
             </View>
@@ -471,6 +457,23 @@ export default function BookingsScreen({ navigation, route }) {
 
 const hasPoint = (lat, lng) => lat != null && lng != null;
 
+function RouteStop({ label, province, ward, address, last }) {
+  return (
+    <View style={styles.stop}>
+      <View style={styles.stopRail}>
+        <View style={[styles.stopDot, last && styles.stopDotEnd]} />
+        {!last && <View style={styles.stopLine} />}
+      </View>
+      <View style={[styles.stopBody, !last && styles.stopBodyGap]}>
+        <Text style={styles.stopLabel}>{label}</Text>
+        <Text style={styles.infoLine}><Text style={styles.infoKey}>Tỉnh thành: </Text>{province || '—'}</Text>
+        <Text style={styles.infoLine}><Text style={styles.infoKey}>Phường/Xã: </Text>{ward || '—'}</Text>
+        {!!address && <Text style={styles.infoLine}><Text style={styles.infoKey}>Địa chỉ chi tiết: </Text>{address}</Text>}
+      </View>
+    </View>
+  );
+}
+
 function categoryLabel(category) {
   return {
     SAFETY: 'An toàn',
@@ -482,11 +485,31 @@ function categoryLabel(category) {
 }
 
 const styles = StyleSheet.create({
-  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#f3faf6', borderWidth: 1, borderColor: '#dfece6' },
-  phoneLabel: { fontSize: 12, color: colors.textMuted },
-  phoneNumber: { fontSize: 14, fontWeight: '700', color: colors.text, marginTop: 1 },
-  callBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.primary },
-  callBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight, borderWidth: 1, borderColor: colors.border },
+  avatarText: { fontSize: 20, fontFamily: FONT[700], color: colors.primaryAccent },
+  customerName: { fontSize: 16, fontFamily: FONT[700], color: colors.text },
+  seatText: { marginTop: 2, fontSize: 14, fontFamily: FONT[600], color: colors.textDark },
+  totalText: { marginTop: 2, fontSize: 14, color: colors.textSecondary },
+  totalValue: { fontFamily: FONT[700], color: colors.success },
+  phoneInline: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  phoneNumber: { fontSize: 15, fontFamily: FONT[700], color: colors.text },
+  infoBox: { marginTop: 14, padding: 14, gap: 8, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted },
+  stop: { flexDirection: 'row' },
+  stopRail: { width: 18, alignItems: 'center' },
+  stopDot: { width: 12, height: 12, marginTop: 3, borderRadius: 6, backgroundColor: colors.success },
+  stopDotEnd: { backgroundColor: colors.danger },
+  stopLine: { flex: 1, width: 2, marginVertical: 4, backgroundColor: colors.border },
+  stopBody: { flex: 1, paddingLeft: 10 },
+  stopBodyGap: { paddingBottom: 12 },
+  stopLabel: { marginBottom: 2, fontSize: 12, letterSpacing: 0.4, fontFamily: FONT[700], color: colors.textSubtle },
+  infoDivider: { height: 1, marginVertical: 4, backgroundColor: colors.border },
+  infoLine: { fontSize: 14, lineHeight: 20, color: colors.textDark },
+  infoKey: { fontFamily: FONT[700], color: colors.text },
+  infoEmpty: { fontStyle: 'italic', color: colors.textSubtle },
+  pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: '#f5f8f7' },
+  pillText: { fontSize: 14, fontFamily: FONT[600], color: colors.textDark },
+  pillPrimary: { borderColor: colors.primary, backgroundColor: colors.primary },
+  pillPrimaryText: { fontSize: 14, fontFamily: FONT[700], color: '#fff' },
   container: { flex: 1, backgroundColor: colors.bg },
   heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16 },
   kicker: { fontSize: 11, fontWeight: '600', color: colors.primaryAccent, letterSpacing: 0.6 },
@@ -519,7 +542,7 @@ const styles = StyleSheet.create({
   complaintMeta: { marginTop: 5, fontSize: 13, color: colors.textSubtle },
   complaintDescription: { marginTop: 9, fontSize: 14, lineHeight: 20, color: colors.textDark },
   evidenceText: { marginTop: 6, fontSize: 13, color: colors.primaryAccent },
-  cardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   bookingSummary: { flex: 1, minWidth: 0 },
   code: { fontSize: 12, color: colors.textSubtle, marginBottom: 4 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, alignSelf: 'flex-start', flexShrink: 0 },

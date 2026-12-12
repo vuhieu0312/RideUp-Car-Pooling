@@ -41,6 +41,7 @@ if (__DEV__) console.log('[API] baseURL =', baseURL);
 api.interceptors.request.use(async (config) => {
   const token = await AsyncStorage.getItem('accessToken');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.metadata = { start: Date.now() };
   if (__DEV__) console.log('[API] →', config.method?.toUpperCase(), config.url);
   return config;
 });
@@ -63,12 +64,14 @@ async function refreshAccessToken() {
 
 api.interceptors.response.use(
   (response) => {
-    if (__DEV__) console.log('[API] ✓', response.config.method?.toUpperCase(), response.config.url, '→', response.status);
+    if (__DEV__) console.log('[API] ✓', response.config.method?.toUpperCase(), response.config.url, '→', response.status,
+      `${Date.now() - (response.config.metadata?.start ?? Date.now())}ms`);
     return response;
   },
   async (error) => {
     if (__DEV__) console.log('[API] ✗', error.config?.method?.toUpperCase(), error.config?.url,
-      '→', error.response?.status || error.message);
+      '→', error.response?.status || error.message,
+      `${Date.now() - (error.config?.metadata?.start ?? Date.now())}ms`);
     const original = error.config;
     const isAuthCall = original?.url?.includes('/auth/');
     if (error.response?.status === 401 && original && !original._retried && !isAuthCall) {

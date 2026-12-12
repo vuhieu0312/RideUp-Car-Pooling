@@ -2,6 +2,8 @@ package com.rideup.dto.request;
 
 import com.rideup.enums.PaymentMethod;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AccessLevel;
@@ -47,4 +49,10 @@ public class CreateBookingRequest {
     String dropoffAddressText;
 
     String note;
+
+    @Size(max = 100, message = "Tên hành khách tối đa 100 ký tự")
+    String passengerName;
+
+    @Pattern(regexp = "^(0\\d{9}|\\+84\\d{9,10})$", message = "Số điện thoại không hợp lệ")
+    String passengerPhone;
 }

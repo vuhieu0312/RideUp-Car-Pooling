@@ -47,6 +47,11 @@ public class BookingCustomerController {
         return ApiResponse.success(bookingService.listCustomerBookings(currentUserId(auth)));
     }
 
+    @GetMapping("/{id}")
+    public ApiResponse<BookingResponse> getOne(@PathVariable("id") String bookingId, Authentication auth) {
+        return ApiResponse.success(bookingService.getCustomerBooking(bookingId, currentUserId(auth)));
+    }
+
     @DeleteMapping("/{id}")
     public ApiResponse<BookingResponse> cancel(
         @PathVariable("id") String bookingId,

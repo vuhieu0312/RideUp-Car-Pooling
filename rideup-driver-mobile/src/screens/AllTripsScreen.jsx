@@ -142,7 +142,11 @@ export default function AllTripsScreen({ navigation }) {
 
   const visible = useMemo(() => {
     if (filter === 'ALL') return trips;
-    if (filter === 'OPEN') return trips.filter((t) => t.status === 'OPEN' || t.status === 'FULL');
+    if (filter === 'OPEN') {
+      return trips
+        .filter((t) => t.status === 'OPEN' || t.status === 'FULL')
+        .sort((a, b) => (a.departureTime || '').localeCompare(b.departureTime || ''));
+    }
     return trips.filter((t) => t.status === filter);
   }, [filter, trips]);
 
