@@ -41,6 +41,11 @@ public class UpdateSystemConfigRequest {
     @Max(value = 180, message = "Thời gian tự huỷ chuyến phải từ 5 đến 180 phút")
     Integer noShowCancelMinutes;
 
+    @NotNull(message = "Thời hạn khách huỷ yêu cầu đặt chỗ là bắt buộc")
+    @Min(value = 0, message = "Thời hạn khách huỷ phải từ 0 đến 1440 phút")
+    @Max(value = 1440, message = "Thời hạn khách huỷ phải từ 0 đến 1440 phút")
+    Integer customerCancelBeforeMinutes;
+
     @NotNull(message = "Thiếu phiên bản cấu hình")
     Integer version;
 }

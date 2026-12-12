@@ -40,6 +40,9 @@ public class SystemConfig {
     @Column(nullable = false)
     Integer noShowCancelMinutes;
 
+    @Column(nullable = false, columnDefinition = "INT NOT NULL DEFAULT 60")
+    Integer customerCancelBeforeMinutes;
+
     @Version
     Integer version;
 

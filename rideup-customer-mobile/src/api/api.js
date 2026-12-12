@@ -141,6 +141,9 @@ export const createBooking = (form) =>
 export const listMyBookings = () =>
   api.get('/customer/bookings/mine').then((r) => r.data.data);
 
+export const getMyBooking = (id) =>
+  api.get(`/customer/bookings/${id}`).then((r) => r.data.data);
+
 export const createDriverReview = (tripId, rating) =>
   api.post(`/customer/reviews/${tripId}`, { rating }).then((r) => r.data.data);
 

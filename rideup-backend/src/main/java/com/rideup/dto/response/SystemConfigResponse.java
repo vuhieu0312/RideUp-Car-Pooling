@@ -14,6 +14,7 @@ public class SystemConfigResponse {
     private int waitingApprovalHours;
     private int startEarlyMinutes;
     private int noShowCancelMinutes;
+    private int customerCancelBeforeMinutes;
     private Integer version;
     private LocalDateTime updatedAt;
 }

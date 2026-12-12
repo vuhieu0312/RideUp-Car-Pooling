@@ -79,6 +79,12 @@ public class Booking {
 
     String note;
 
+    @Column(length = 100)
+    String passengerName;
+
+    @Column(length = 15)
+    String passengerPhone;
+
     LocalDateTime cancelledAt;
     String cancelReason;
 

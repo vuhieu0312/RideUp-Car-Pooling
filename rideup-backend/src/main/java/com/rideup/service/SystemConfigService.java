@@ -56,6 +56,7 @@ public class SystemConfigService {
         config.setWaitingApprovalHours(req.getWaitingApprovalHours());
         config.setStartEarlyMinutes(req.getStartEarlyMinutes());
         config.setNoShowCancelMinutes(req.getNoShowCancelMinutes());
+        config.setCustomerCancelBeforeMinutes(req.getCustomerCancelBeforeMinutes());
         config.setUpdatedBy(adminUserId);
         config = configRepository.saveAndFlush(config);
         log.info("Admin {} cập nhật cấu hình hệ thống", adminUserId);
@@ -71,6 +72,7 @@ public class SystemConfigService {
             .waitingApprovalHours(24)
             .startEarlyMinutes(30)
             .noShowCancelMinutes(15)
+            .customerCancelBeforeMinutes(60)
             .build();
     }
 
@@ -82,6 +84,7 @@ public class SystemConfigService {
             .waitingApprovalHours(config.getWaitingApprovalHours())
             .startEarlyMinutes(config.getStartEarlyMinutes())
             .noShowCancelMinutes(config.getNoShowCancelMinutes())
+            .customerCancelBeforeMinutes(config.getCustomerCancelBeforeMinutes())
             .version(config.getVersion())
             .updatedAt(config.getUpdatedAt())
             .build();

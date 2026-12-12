@@ -157,6 +157,8 @@ public class BookingService {
             .dropoffLat(req.getDropoffLat())
             .dropoffLng(req.getDropoffLng())
             .note(req.getNote())
+            .passengerName(hasText(req.getPassengerName()) ? req.getPassengerName().trim() : customer.getFullName())
+            .passengerPhone(hasText(req.getPassengerPhone()) ? req.getPassengerPhone().trim() : customer.getPhone())
             .build();
 
         try {
@@ -196,6 +198,16 @@ public class BookingService {
     public List<BookingResponse> listCustomerBookings(String userId) {
         return bookingRepository.findByCustomerIdOrderByCreatedAtDesc(userId)
             .stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public BookingResponse getCustomerBooking(String bookingId, String userId) {
+        Booking booking = bookingRepository.findById(bookingId)
+            .orElseThrow(() -> AppException.notFound("Không tìm thấy yêu cầu đặt chỗ"));
+        if (!booking.getCustomer().getId().equals(userId)) {
+            throw AppException.forbidden("Bạn không có quyền xem yêu cầu đặt chỗ này");
+        }
+        return toResponse(booking);
     }
 
     //tài
@@ -301,6 +313,15 @@ public class BookingService {
         if (prevBookingStatus == BookingStatus.CONFIRMED
             && (tripStatus == TripStatus.STARTED || tripStatus == TripStatus.COMPLETED)) {
             throw AppException.badRequest("Chuyến đã khởi hành, không thể huỷ yêu cầu đặt chỗ");
+        }
+        if (prevBookingStatus == BookingStatus.CONFIRMED) {
+            int cancelBeforeMinutes = configService.get().getCustomerCancelBeforeMinutes();
+            LocalDateTime deadline = booking.getTrip().getDepartureTime().minusMinutes(cancelBeforeMinutes);
+            if (!LocalDateTime.now(TripService.VN_ZONE).isBefore(deadline)) {
+                ErrorCode err = ErrorCode.BOOKING_CANCEL_TOO_LATE;
+                throw new AppException(err.getHttpStatus(), err.getCode(),
+                    "Chỉ được huỷ yêu cầu đặt chỗ trước giờ khởi hành ít nhất " + cancelBeforeMinutes + " phút");
+            }
         }
 
         booking.setStatus(BookingStatus.CANCELLED_BY_USER);
@@ -494,6 +515,18 @@ public class BookingService {
         var review = reviewRepository.findByTripIdAndCustomerId(trip.getId(), customer.getId());
         boolean showPhone = b.getStatus() == BookingStatus.WAITING_DRIVER_APPROVAL
             || b.getStatus() == BookingStatus.CONFIRMED;
+        LocalDateTime cancelDeadline = switch (b.getStatus()) {
+            case PENDING_PAYMENT, WAITING_DRIVER_APPROVAL, CONFIRMED -> trip.getDepartureTime()
+                .minusMinutes(configService.get().getCustomerCancelBeforeMinutes());
+            default -> null;
+        };
+        boolean canCancel = switch (b.getStatus()) {
+            case PENDING_PAYMENT, WAITING_DRIVER_APPROVAL -> true;
+            case CONFIRMED -> trip.getStatus() != TripStatus.STARTED && trip.getStatus() != TripStatus.COMPLETED
+                && LocalDateTime.now(TripService.VN_ZONE).isBefore(cancelDeadline);
+            default -> false;
+        };
+
         return BookingResponse.builder()
             .id(b.getId())
             .bookingCode(b.getBookingCode())
@@ -515,8 +548,8 @@ public class BookingService {
             .dropoffWardId(dropoffWard != null ? dropoffWard.getId() : null)
             .dropoffAddressText(b.getDropoffAddressText())
             .userAvatar(customer.getAvatarUrl())
-            .userName(customer.getFullName())
-            .customerPhone(showPhone ? customer.getPhone() : null)
+            .userName(hasText(b.getPassengerName()) ? b.getPassengerName() : customer.getFullName())
+            .customerPhone(showPhone ? (hasText(b.getPassengerPhone()) ? b.getPassengerPhone() : customer.getPhone()) : null)
             .note(b.getNote())
             .reservedAt(b.getCreatedAt())
             .expiresAt(b.getExpiresAt())
@@ -524,6 +557,8 @@ public class BookingService {
             .cancelReason(b.getCancelReason())
             .createdAt(b.getCreatedAt())
             .updatedAt(b.getUpdatedAt())
+            .canCancel(canCancel)
+            .cancelDeadline(cancelDeadline)
             .tripDeparture(trip.getDepartureTime())
             .tripStatus(trip.getStatus())
             .tripStartProvince(trip.getStartProvince() != null ? trip.getStartProvince().getName() : null)
@@ -533,6 +568,8 @@ public class BookingService {
             .driverName(trip.getDriver() != null ? trip.getDriver().getFullName() : null)
             .driverId(trip.getDriver() != null ? trip.getDriver().getId() : null)
             .driverPhone(showPhone && trip.getDriver() != null ? trip.getDriver().getPhone() : null)
+            .driverAvatar(trip.getDriver() != null ? trip.getDriver().getAvatarUrl() : null)
+            .driverRating(trip.getDriver() != null ? trip.getDriver().getDriverRating() : null)
             .tripPlate(trip.getVehicle() != null ? trip.getVehicle().getPlateNumber() : null)
             .tripVehicle(vehicleLabel(trip))
             .canReviewDriver(b.getStatus() == BookingStatus.COMPLETED
@@ -548,5 +585,9 @@ public class BookingService {
         String model = trip.getVehicle().getVehicleModel() == null ? "" : trip.getVehicle().getVehicleModel();
         String label = (brand + " " + model).trim();
         return label.isEmpty() ? null : label;
+    }
+
+    private static boolean hasText(String s) {
+        return s != null && !s.isBlank();
     }
 }
