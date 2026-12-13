@@ -41,6 +41,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 // số tiền luôn tính ở server từ giao dịch thật của Stripe, không nhận từ client
 @Service
@@ -78,13 +79,13 @@ public class StripeConnectService {
     @Transactional
     public OnboardingLink createOnboardingLink(String userId, String apiBaseUrl) {
         requireConfigured();
-        Driver profile = driverService.requireApprovedDriver(userId);
+        Driver driver = driverService.requireApprovedDriver(userId);
         try {
-            String accountId = accountOf(profile);
+            String accountId = accountOf(driver);
             if (accountId == null) {
-                accountId = createExpressAccount(profile);
-                profile.setStripeAccountId(accountId);
-                driverRepository.save(profile);
+                accountId = createExpressAccount(driver);
+                driver.setStripeAccountId(accountId);
+                driverRepository.save(driver);
             }
             String base = (StringUtils.hasText(returnBaseUrl) ? returnBaseUrl : apiBaseUrl).replaceAll("/+$", "");
             return new OnboardingLink(AccountLink.create(AccountLinkCreateParams.builder()
@@ -94,29 +95,29 @@ public class StripeConnectService {
                 .setType(AccountLinkCreateParams.Type.ACCOUNT_ONBOARDING)
                 .build()).getUrl());
         } catch (StripeException e) {
-            log.error("Tạo link thiết lập Stripe Connect lỗi (driver={}): {}", profile.getId(), e.getMessage());
+            log.error("Tạo link thiết lập Stripe Connect lỗi (driver={}): {}", driver.getId(), e.getMessage());
             throw AppException.badRequest("Không tạo được link thiết lập nhận tiền: " + e.getMessage());
         }
     }
 
-    private String createExpressAccount(Driver profile) throws StripeException {
+    private String createExpressAccount(Driver driver) throws StripeException {
         // key theo phút để chống bấm đúp, Stripe không phát lại lỗi cũ trong 24h
         Account account = Account.create(AccountCreateParams.builder()
                 .setType(AccountCreateParams.Type.EXPRESS)
                 .setCountry(country)
-                .setEmail(profile.getEmail())
+                .setEmail(driver.getEmail())
                 .setBusinessType(AccountCreateParams.BusinessType.INDIVIDUAL)
                 .setCapabilities(AccountCreateParams.Capabilities.builder()
                     .setTransfers(AccountCreateParams.Capabilities.Transfers.builder().setRequested(true).build())
                     .build())
-                .putMetadata("userId", profile.getId())
+                .putMetadata("userId", driver.getId())
                 .build(),
             RequestOptions.builder()
-                .setIdempotencyKey("connect-acct-" + profile.getId() + "-" + System.currentTimeMillis() / 60000)
+                .setIdempotencyKey("connect-acct-" + driver.getId() + "-" + System.currentTimeMillis() / 60000)
                 .build());
 
         enableAutoPayout(account);
-        log.info("Đã tạo tài khoản Stripe Connect {} cho driverProfile={}", account.getId(), profile.getId());
+        log.info("Đã tạo tài khoản Stripe Connect {} cho driverProfile={}", account.getId(), driver.getId());
         return account.getId();
     }
 
@@ -124,40 +125,53 @@ public class StripeConnectService {
     // gọi sau khi capture, chưa có tài khoản thì chuyển bù khi tài xế mở ví
     public void transferAfterCapture(Payment payment) {
         try {
-            driverRepository.findById(payment.getBooking().getTrip().getDriver().getId())
-                .ifPresent(profile -> transferToDriver(payment, profile));
+            String driverId = payment.getBooking().getTrip().getDriver().getId();
+            Optional<Driver> result = driverRepository.findById(driverId);
+            if (result.isPresent()) {
+                Driver driver = result.get();
+                transferToDriver(payment, driver);
+            }
         } catch (RuntimeException e) {
             log.warn("Chưa chuyển được tiền cho tài xế (payment={}): {}", payment.getId(), e.getMessage());
         }
     }
 
-    // không @Transactional và tự bắt mọi lỗi để lỗi Stripe không làm hỏng việc kết thúc chuyến
-    public boolean transferToDriver(Payment payment, Driver profile) {
-        String accountId = accountOf(profile);
+    // chuyển phần của tài xế (giá vé − hoa hồng − nợ) sang Stripe Connect
+    // true = đã xong, false = chưa chuyển được, sẽ thử lại khi tài xế mở ví
+    public boolean transferToDriver(Payment payment, Driver driver) {
+        // chưa liên kết stripe connect bỏ qua
+        String accountId = accountOf(driver);
         if (accountId == null || !isConfigured() || payment.getMethod() != PaymentMethod.STRIPE
             || payment.getStatus() != PaymentStatus.PAID || payment.getTransactionId() == null) {
             return false;
         }
         DriverPayout payout = null;
         try {
+            // lần trừ thẻ thực tế, dùng làm source_transaction
             String chargeId = PaymentIntent.retrieve(payment.getTransactionId()).getLatestCharge();
             if (chargeId == null) return false;
-            // transfer có source_transaction phải cùng tiền tệ với khoản thu nên tính trên balance transaction
+            // tiền thực nhận, loại tiền; transfer phải cùng loại tiền với khoản này
             BalanceTransaction bt = BalanceTransaction.retrieve(Charge.retrieve(chargeId).getBalanceTransaction());
-            payout = startPayout(payment, profile);
-            if (DONE.contains(payout.getStatus())) return true;
 
-            BigDecimal net = payment.getAmount().subtract(payout.getCommissionAmount());
-            long driverShare = BigDecimal.valueOf(bt.getAmount()).multiply(net)
-                .divide(payment.getAmount(), 0, RoundingMode.DOWN).longValue();
+            // lấy payout cũ hoặc tạo mới (chốt hoa hồng + cấn nợ)
+            payout = startPayout(payment, driver);
+            if (DONE.contains(payout.getStatus())) return true; // đã xử lý rồi, tránh chuyển 2 lần
+
+            // tính thực nhận của tài xế quy theo đơn vị tiền của balance transaction
+            BigDecimal net = payment.getAmount().subtract(payout.getCommissionAmount()); //tiền nhận VND
+            BigDecimal received = BigDecimal.valueOf(bt.getAmount()); //doanh thu tiền Stripe
+            BigDecimal share = received.multiply(net);   // net/amount(VND) = driverShare/received(tiền Stripe)
+            share = share.divide(payment.getAmount(), 0, RoundingMode.DOWN);
+            long driverShare = share.longValue();
             if (driverShare <= 0) return false;
 
-            long transferAmount = net.signum() <= 0 ? 0
-                : BigDecimal.valueOf(driverShare)
-                    .multiply(net.subtract(payout.getDebtDeducted()))
-                    .divide(net, 0, RoundingMode.DOWN)
-                    .longValue();
+            // trừ phần nợ đã cấn
+            BigDecimal netAfterDebt = net.subtract(payout.getDebtDeducted());
+            BigDecimal amount = BigDecimal.valueOf(driverShare).multiply(netAfterDebt);
+            amount = amount.divide(net, 0, RoundingMode.DOWN);
+            long transferAmount = amount.longValue(); //số tiền stripe sẽ chuyển cho tài xế
 
+            // nợ ăn hết thu nhập thì không cần chuyển
             if (transferAmount <= 0) {
                 payout.setStatus(PayoutStatus.OFFSET_BY_DEBT);
                 payoutRepository.save(payout);
@@ -166,6 +180,7 @@ public class StripeConnectService {
                 return true;
             }
 
+            // chuyển tiền; idempotency key theo payment để retry không tạo transfer mới
             Transfer transfer = Transfer.create(TransferCreateParams.builder()
                     .setAmount(transferAmount)
                     .setCurrency(bt.getCurrency())
@@ -183,9 +198,10 @@ public class StripeConnectService {
             log.info("Đã chuyển {} {} cho tài khoản {} (payment={}, transfer={}, trừ nợ={})",
                 transferAmount, bt.getCurrency(), accountId, payment.getId(), transfer.getId(),
                 payout.getDebtDeducted());
-            payoutNow(accountId);
+            payoutNow(accountId); // chuyển về ngân hàng của tài xế
             return true;
         } catch (StripeException | RuntimeException e) {
+            // đánh dấu FAILED để lần sau thử lại (payout cũ được dùng lại nên không cấn nợ 2 lần)
             log.warn("Chuyển tiền cho tài xế thất bại (payment={}), sẽ thử lại sau: {}", payment.getId(), e.getMessage());
             if (payout != null) {
                 try {
@@ -240,14 +256,14 @@ public class StripeConnectService {
         }
     }
 
-    private DriverPayout startPayout(Payment payment, Driver profile) {
+    private DriverPayout startPayout(Payment payment, Driver driver) {
         return payoutRepository.findByPaymentId(payment.getId()).orElseGet(() -> {
             BigDecimal commission = commissionService.of(payment.getAmount(), commissionService.percentOf(payment.getBooking().getTrip()));
             BigDecimal deducted = debtService.offsetDebt(
-                profile.getId(), payment.getAmount().subtract(commission), payment.getBooking().getId());
+                driver.getId(), payment.getAmount().subtract(commission), payment.getBooking().getId());
             return payoutRepository.save(DriverPayout.builder()
                 .payment(payment)
-                .driver(profile)
+                .driver(driver)
                 .commissionAmount(commission)
                 .debtDeducted(deducted)
                 .status(PayoutStatus.PENDING)
@@ -258,8 +274,8 @@ public class StripeConnectService {
 
     @Transactional
     public Summary getSummary(String userId) {
-        Driver profile = driverService.requireApprovedDriver(userId);
-        String accountId = accountOf(profile);
+        Driver driver = driverService.requireApprovedDriver(userId);
+        String accountId = accountOf(driver);
         List<Payment> waiting = paymentRepository.findUntransferred(userId, PaymentMethod.STRIPE, PaymentStatus.PAID, DONE);
 
         if (!isConfigured() || accountId == null) {
@@ -272,7 +288,7 @@ public class StripeConnectService {
             boolean transfersActive = account.getCapabilities() != null
                 && "active".equals(account.getCapabilities().getTransfers());
             int stillWaiting = transfersActive
-                ? (int) waiting.stream().filter(p -> !transferToDriver(p, profile)).count()
+                ? (int) waiting.stream().filter(p -> !transferToDriver(p, driver)).count()
                 : waiting.size();
 
             return new Summary(true, true,
@@ -281,7 +297,7 @@ public class StripeConnectService {
                 transfersActive,
                 earnings(userId), commissionService.getPercent(), stillWaiting);
         } catch (StripeException e) {
-            log.error("Đọc ví Stripe Connect lỗi (driver={}): {}", profile.getId(), e.getMessage());
+            log.error("Đọc ví Stripe Connect lỗi (driver={}): {}", driver.getId(), e.getMessage());
             throw AppException.badRequest("Không đọc được số dư từ Stripe: " + e.getMessage());
         }
     }
@@ -295,8 +311,8 @@ public class StripeConnectService {
         if (!isConfigured()) throw new AppException(ErrorCode.STRIPE_NOT_CONFIGURED);
     }
 
-    private static String accountOf(Driver profile) {
-        return StringUtils.hasText(profile.getStripeAccountId()) ? profile.getStripeAccountId() : null;
+    private static String accountOf(Driver driver) {
+        return StringUtils.hasText(driver.getStripeAccountId()) ? driver.getStripeAccountId() : null;
     }
 
     private List<EarningItem> earnings(String userId) {

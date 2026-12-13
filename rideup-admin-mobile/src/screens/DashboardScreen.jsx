@@ -419,7 +419,7 @@ export default function DashboardScreen() {
             <Button onPress={() => setAccountStatusTarget(null)}>Huỷ</Button>
             <Button
               mode="contained"
-              buttonColor={accountStatusSelection === 'ACTIVE' ? accent.green : colors.danger}
+              buttonColor={accountStatusSelection === 'ACTIVE' ? colors.primary : colors.danger}
               loading={savingAccountStatus}
               disabled={savingAccountStatus || accountStatusSelection === accountStatusTarget?.accountStatus}
               onPress={saveAccountStatus}
@@ -448,7 +448,7 @@ export default function DashboardScreen() {
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setConfirmApprove(null)}>Huỷ</Button>
-            <Button mode="contained" buttonColor={accent.green} onPress={confirmApproveReports}>Duyệt</Button>
+            <Button mode="contained" buttonColor={colors.primary} onPress={confirmApproveReports}>Duyệt</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>

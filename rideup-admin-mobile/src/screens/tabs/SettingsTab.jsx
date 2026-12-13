@@ -233,7 +233,7 @@ export default function SettingsTab({ config, onConfigChange, onMessage }) {
           </Button>
           <Button
             mode="contained"
-            buttonColor={accent.green}
+            buttonColor={colors.primary}
             loading={saving}
             disabled={!canSave}
             onPress={save}
