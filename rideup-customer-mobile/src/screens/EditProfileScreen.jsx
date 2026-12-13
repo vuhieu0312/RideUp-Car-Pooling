@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { updateMyProfile } from '../api/api';
 import { colors, FONT, shadow } from '../theme';
 import BirthDateField from '../components/BirthDateField';
 import { Text, TextInput } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 
 const GENDERS = [
   { value: 'MALE', label: 'Nam', icon: 'gender-male' },
@@ -16,7 +15,6 @@ const GENDERS = [
 
 export default function EditProfileScreen({ navigation }) {
   const { user, updateUser } = useAuth();
-  const insets = useSafeAreaInsets();
   const [form, setForm] = useState({
     fullName: user?.fullName || '',
     phone: user?.phoneNumber || user?.phone || '',
@@ -58,13 +56,8 @@ export default function EditProfileScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Thông tin cá nhân" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.title}>Thông tin cá nhân</Text>
-        </View>
 
         <View style={styles.card}>
           <Field label="Họ và tên *">
@@ -146,7 +139,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
   title: { flex: 1, fontFamily: FONT[700], fontSize: 20, color: colors.text },
 
-  content: { paddingBottom: 40 },
+  content: { paddingTop: 14, paddingBottom: 40 },
   card: { marginHorizontal: 14, marginTop: 4, padding: 16, borderRadius: 16, backgroundColor: 'white', ...shadow(6, 0.1, 18) },
   label: { fontFamily: FONT[600], marginBottom: 6, fontSize: 13, color: colors.textSecondary },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 14, backgroundColor: colors.surfaceMuted },

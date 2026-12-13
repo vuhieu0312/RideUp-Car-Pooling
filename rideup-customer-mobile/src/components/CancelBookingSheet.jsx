@@ -5,12 +5,13 @@ import { FONT, colors } from '../theme';
 import { Text, TextInput } from './Typography';
 
 const REASONS = [
-  'Thay đổi kế hoạch cá nhân',
-  'Tìm được phương tiện di chuyển khác',
-  'Thời gian đón/trả không phù hợp',
-  'Tài xế yêu cầu huỷ / không liên lạc được',
+  'Tôi có việc đột xuất, không đi được nữa',
+  'Tôi muốn đổi sang chuyến hoặc giờ khác',
+  'Tôi đặt nhầm ngày, điểm đón/trả hoặc số ghế',
+  'Chờ tài xế duyệt quá lâu',
+  'Không liên lạc được với tài xế',
 ];
-const OTHER = 'Khác';
+const OTHER = 'Lý do khác';
 
 function fmtDeadline(iso) {
   const [date, time] = iso.split('T');
@@ -116,7 +117,7 @@ export default function CancelBookingSheet({ booking, submitting, error, onClose
             {!!error && <Text style={styles.error}>{error}</Text>}
             <View style={styles.actions}>
               <TouchableOpacity style={styles.keepBtn} onPress={onClose} disabled={submitting}>
-                <Text style={styles.keepText}>Giữ lại</Text>
+                <Text style={styles.keepText}>Quay lại</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.confirmBtn, !canSubmit && styles.disabled]}

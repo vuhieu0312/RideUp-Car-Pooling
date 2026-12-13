@@ -2,12 +2,11 @@ import { useCallback, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Snackbar } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEarningsStats } from '../api/api';
 import { colors, FONT, shadow } from '../theme';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 
 const num = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n || 0)));
 const vnd = (n) => `${num(n)} đ`;
@@ -40,7 +39,6 @@ function BarChart({ data }) {
 }
 
 export default function EarningsScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -65,12 +63,7 @@ export default function EarningsScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Thống kê thu nhập</Text>
-      </View>
+      <ScreenHeader title="Thống kê thu nhập" onBack={() => navigation.goBack()} />
 
       <ScrollView
         contentContainerStyle={{ padding: 14, paddingBottom: 40 }}

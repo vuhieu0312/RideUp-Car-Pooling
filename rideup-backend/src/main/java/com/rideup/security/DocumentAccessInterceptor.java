@@ -3,6 +3,7 @@ package com.rideup.security;
 import com.rideup.repository.DriverRepository;
 import com.rideup.repository.ReportRepository;
 import com.rideup.repository.VehicleRepository;
+import com.rideup.service.FileService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -12,15 +13,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import java.util.List;
-
 @Component
 @RequiredArgsConstructor
 public class DocumentAccessInterceptor implements HandlerInterceptor {
-
-    private static final List<String> PRIVATE_PREFIXES = List.of(
-        "cccd-front-", "cccd-back-", "gplx-", "vehicle-reg-", "report-evidence-"
-    );
 
     private final DriverRepository driverRepository;
     private final VehicleRepository vehicleRepository;
@@ -31,7 +26,7 @@ public class DocumentAccessInterceptor implements HandlerInterceptor {
             throws Exception {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         String filename = path.substring(path.lastIndexOf('/') + 1);
-        if (PRIVATE_PREFIXES.stream().noneMatch(filename::startsWith)) {
+        if (!FileService.isPrivate(filename)) {
             return true;
         }
 

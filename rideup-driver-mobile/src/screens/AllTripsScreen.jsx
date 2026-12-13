@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   cancelTrip,
   completeTrip,
@@ -15,6 +14,7 @@ import {
 import { colors, FONT, shadow } from '../theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import { useDialog } from '../components/AppDialog';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
 
@@ -36,7 +36,6 @@ const STATUS_META = {
 
 export default function AllTripsScreen({ navigation }) {
   const dialog = useDialog();
-  const insets = useSafeAreaInsets();
   const [trips, setTrips] = useState([]);
   const [provinces, setProvinces] = useState([]);
   const [filter, setFilter] = useState('ALL');
@@ -172,14 +171,14 @@ export default function AllTripsScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.heading, { paddingTop: insets.top + 16 }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Tất cả chuyến xe</Text>
-        </View>
-        <TouchableOpacity onPress={load} style={styles.refreshBtn}>
-          <MaterialCommunityIcons name="refresh" size={18} color={colors.primaryAccent} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Tất cả chuyến xe"
+        right={(
+          <TouchableOpacity onPress={load} style={styles.refreshBtn}>
+            <MaterialCommunityIcons name="refresh" size={18} color={colors.primaryAccent} />
+          </TouchableOpacity>
+        )}
+      />
 
       <View style={styles.sectionTabs}>
         {[

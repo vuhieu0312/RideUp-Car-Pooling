@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DeviceEventEmitter, FlatList, Linking, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { DeviceEventEmitter, FlatList, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import {
   cancelBooking,
@@ -20,20 +19,25 @@ import { NOTIFICATIONS_CHANGED } from '../hooks/useUnreadNotifications';
 import { loadUnreadChatBookingIds } from '../utils/chatUnread';
 import { colors, shadow } from '../theme';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import ComplaintFormModal from '../components/ComplaintFormModal';
 import CancelBookingSheet from '../components/CancelBookingSheet';
 import { CHAT_CLOSED_STATUSES, PAYMENT_STATUS_META, STATUS_META } from '../utils/bookingStatus';
 
 const FILTERS = [
-  { key: 'ALL', label: 'Tất cả' },
-  { key: 'ACTIVE', label: 'Đang đặt' },
-  { key: 'COMPLETED', label: 'Đã xong' },
-  { key: 'CANCELED', label: 'Đã hủy' },
+  { key: 'ALL', label: 'Tất cả', statuses: null },
+  { key: 'PENDING', label: 'Chờ duyệt', statuses: ['PENDING_PAYMENT', 'WAITING_DRIVER_APPROVAL'] },
+  { key: 'CONFIRMED', label: 'Xác nhận', statuses: ['CONFIRMED'] },
+  { key: 'COMPLETED', label: 'Hoàn thành', statuses: ['COMPLETED'] },
+  {
+    key: 'CANCELED',
+    label: 'Đã hủy',
+    statuses: ['REJECTED_BY_DRIVER', 'CANCELLED_BY_USER', 'CANCELLED_BY_DRIVER', 'CANCELLED_PAYMENT_FAILED', 'EXPIRED'],
+  },
 ];
 
 export default function MyBookingsScreen({ navigation }) {
   const { doLogout } = useAuth();
-  const insets = useSafeAreaInsets();
   const { pay: payWithStripe, loading: payLoading } = usePayment();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -105,45 +109,17 @@ export default function MyBookingsScreen({ navigation }) {
   const fmtMoney = (v) => `${new Intl.NumberFormat('vi-VN').format(v || 0)} đ`;
   const fmtTime = (iso) => (iso ? iso.replace('T', ' ').substring(0, 16) : '');
 
-  const fmtDeparture = (iso) => {
+  const fmtDateTime = (iso) => {
     if (!iso) return '';
     const [date, time] = iso.split('T');
-    const [, month, day] = date.split('-');
-    return `${time.substring(0, 5)} · ${day}/${month}`;
+    const [year, month, day] = date.split('-');
+    return `${time.substring(0, 5)} · ${day}/${month}/${year}`;
   };
 
-  const place = (ward, province, fallback) => [ward || fallback, province].filter(Boolean).join(', ');
-
-  function routeText(b) {
-    const from = place(b.pickupWardName, b.tripStartProvince, b.pickupAddressText);
-    const to = place(b.dropoffWardName, b.tripEndProvince, b.dropoffAddressText);
-    return `${from} → ${to}`;
-  }
-
-  function matchesFilter(b) {
-    if (filter === 'ALL') return true;
-    if (filter === 'ACTIVE') return [
-      'PENDING_PAYMENT', 'WAITING_DRIVER_APPROVAL', 'CONFIRMED',
-    ].includes(b.status);
-    if (filter === 'COMPLETED') return b.status === 'COMPLETED';
-    return [
-      'REJECTED_BY_DRIVER', 'CANCELLED_BY_USER', 'CANCELLED_BY_DRIVER',
-      'CANCELLED_PAYMENT_FAILED', 'EXPIRED',
-    ].includes(b.status);
-  }
-
-  const visible = bookings.filter(matchesFilter);
-  const counts = {
-    ALL: bookings.length,
-    ACTIVE: bookings.filter((b) => [
-      'PENDING_PAYMENT', 'WAITING_DRIVER_APPROVAL', 'CONFIRMED',
-    ].includes(b.status)).length,
-    COMPLETED: bookings.filter((b) => b.status === 'COMPLETED').length,
-    CANCELED: bookings.filter((b) => [
-      'REJECTED_BY_DRIVER', 'CANCELLED_BY_USER', 'CANCELLED_BY_DRIVER',
-      'CANCELLED_PAYMENT_FAILED', 'EXPIRED',
-    ].includes(b.status)).length,
-  };
+  const inFilter = (f, b) => !f.statuses || f.statuses.includes(b.status);
+  const activeFilter = FILTERS.find((f) => f.key === filter) || FILTERS[0];
+  const visible = bookings.filter((b) => inFilter(activeFilter, b));
+  const counts = Object.fromEntries(FILTERS.map((f) => [f.key, bookings.filter((b) => inFilter(f, b)).length]));
 
   async function doCancel(b) {
     try {
@@ -227,14 +203,14 @@ export default function MyBookingsScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.heading, { paddingTop: insets.top + 16 }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Chuyến xe của tôi</Text>
-        </View>
-        <TouchableOpacity onPress={load} style={styles.refreshBtn}>
-          <MaterialCommunityIcons name="refresh" size={18} color={colors.primaryAccent} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Chuyến xe của tôi"
+        right={(
+          <TouchableOpacity onPress={load} style={styles.refreshBtn}>
+            <MaterialCommunityIcons name="refresh" size={18} color={colors.primaryAccent} />
+          </TouchableOpacity>
+        )}
+      />
 
       <View style={styles.sectionTabs}>
         {[
@@ -359,52 +335,65 @@ export default function MyBookingsScreen({ navigation }) {
           return (
             <View style={styles.card}>
               <View style={styles.cardHead}>
-                <View style={styles.bookingSummary}>
-                  <Text style={styles.code}>Mã: <Text style={{ fontWeight: '700' }}>{b.bookingCode}</Text></Text>
-                  <View style={styles.tripTimeRow}>
-                    <Text style={styles.tripTime}>Khởi hành {fmtDeparture(b.tripDeparture)}</Text>
-                  </View>
-                  <Text style={styles.route} numberOfLines={2}>{routeText(b)}</Text>
-                  {!!b.tripPlate && <Text style={styles.muted}>Xe: {b.tripPlate}</Text>}
+                <View style={styles.bookedRow}>
+                  <MaterialCommunityIcons name="clock-outline" size={15} color={colors.textSubtle} />
+                  <Text style={styles.bookedTime}>{fmtDateTime(b.createdAt)}</Text>
                 </View>
                 <View style={[styles.badge, { backgroundColor: meta.bg }]}>
                   {!!meta.icon && <MaterialCommunityIcons name={meta.icon} size={12} color={meta.fg} />}
                   <Text numberOfLines={1} style={[styles.badgeText, { color: meta.fg }]}>{meta.label}</Text>
                 </View>
               </View>
+              <Text style={styles.code}>Mã {b.bookingCode}</Text>
+
+              <View style={styles.departChip}>
+                <MaterialCommunityIcons name="calendar-clock" size={15} color={colors.primaryAccent} />
+                <Text style={styles.departText}>Khởi hành {fmtDateTime(b.tripDeparture)}</Text>
+              </View>
+
+              <View style={styles.stopRow}>
+                <View style={styles.stopIconCol}>
+                  <MaterialCommunityIcons name="map-marker-outline" size={18} color={colors.primary} />
+                  <View style={styles.stopLine} />
+                </View>
+                <View style={[styles.stopInfo, { paddingBottom: 12 }]}>
+                  <Text style={styles.stopProvince}>{b.tripStartProvince || b.pickupWardName}</Text>
+                  {!!b.pickupWardName && <Text style={styles.stopWard}>{b.pickupWardName}</Text>}
+                  {!!b.pickupAddressText && <Text style={styles.stopAddress} numberOfLines={2}>{b.pickupAddressText}</Text>}
+                </View>
+              </View>
+              <View style={styles.stopRow}>
+                <View style={styles.stopIconCol}>
+                  <MaterialCommunityIcons name="flag-outline" size={18} color={colors.danger} />
+                </View>
+                <View style={styles.stopInfo}>
+                  <Text style={styles.stopProvince}>{b.tripEndProvince || b.dropoffWardName}</Text>
+                  {!!b.dropoffWardName && <Text style={styles.stopWard}>{b.dropoffWardName}</Text>}
+                  {!!b.dropoffAddressText && <Text style={styles.stopAddress} numberOfLines={2}>{b.dropoffAddressText}</Text>}
+                </View>
+              </View>
+              {!!b.tripPlate && <Text style={styles.plate}>Xe: {b.tripPlate}</Text>}
 
               <View style={styles.separator} />
 
-              <View style={styles.metrics}>
-                <View style={styles.metric}><Text style={styles.metricLabel}>Số ghế</Text><Text style={styles.metricValue}>{b.seatCount}</Text></View>
-                <View style={styles.metric}><Text style={styles.metricLabel}>Tổng tiền</Text><Text style={[styles.metricValue, { color: colors.success }]}>{fmtMoney(b.totalAmount)}</Text></View>
-                <View style={styles.metric}>
-                  <Text style={styles.metricLabel}>Thanh toán</Text>
-                  {(() => {
-                    const pm = PAYMENT_STATUS_META[b.paymentStatus] || {};
-                    const fg = pm.fg || colors.textDark;
-                    return (
-                      <View style={styles.payStatusRow}>
-                        {!!pm.icon && <MaterialCommunityIcons name={pm.icon} size={13} color={fg} />}
-                        <Text style={[styles.metricValue, { color: fg }]}>{pm.label || b.paymentStatus}</Text>
-                      </View>
-                    );
-                  })()}
+              <View style={styles.payRow}>
+                {(() => {
+                  const pm = PAYMENT_STATUS_META[b.paymentStatus] || {};
+                  const fg = pm.fg || colors.textDark;
+                  return (
+                    <View style={styles.payChip}>
+                      {!!pm.icon && <MaterialCommunityIcons name={pm.icon} size={13} color={fg} />}
+                      <Text style={[styles.payChipText, { color: fg }]} numberOfLines={1}>
+                        {b.paymentMethod === 'STRIPE' ? 'Thẻ (Stripe)' : 'Tiền mặt'} · {pm.label || b.paymentStatus}
+                      </Text>
+                    </View>
+                  );
+                })()}
+                <View style={styles.amountBox}>
+                  <Text style={styles.seatText}>{b.seatCount} ghế</Text>
+                  <Text style={styles.totalText}>{fmtMoney(b.totalAmount)}</Text>
                 </View>
               </View>
-
-              {!!b.driverPhone && (
-                <View style={styles.phoneRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.phoneLabel}>Số điện thoại tài xế</Text>
-                    <Text style={styles.phoneNumber}>{b.driverPhone}</Text>
-                  </View>
-                  <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL(`tel:${b.driverPhone}`)}>
-                    <MaterialCommunityIcons name="phone" size={15} color="#fff" />
-                    <Text style={styles.callBtnText}>Gọi</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
 
               {!!b.cancelReason && (
                 <Text style={styles.cancelReason}>Lý do: {b.cancelReason}</Text>
@@ -580,11 +569,6 @@ function categoryLabel(category) {
 }
 
 const styles = StyleSheet.create({
-  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#f3faf6', borderWidth: 1, borderColor: '#dfece6' },
-  phoneLabel: { fontSize: 12, color: colors.textMuted },
-  phoneNumber: { fontSize: 14, fontWeight: '700', color: colors.text, marginTop: 1 },
-  callBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.primary },
-  callBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   container: { flex: 1, backgroundColor: colors.bg },
   heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16 },
   kicker: { fontSize: 11, fontWeight: '600', color: colors.primaryAccent, letterSpacing: 0.6 },
@@ -630,18 +614,29 @@ const styles = StyleSheet.create({
   complaintDescription: { marginTop: 9, fontSize: 14, lineHeight: 20, color: colors.textDark },
   evidenceText: { marginTop: 6, fontSize: 13, color: colors.primaryAccent },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  bookingSummary: { flex: 1, minWidth: 0 },
-  code: { fontSize: 12, color: colors.textSubtle, marginBottom: 4 },
-  tripTimeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  tripTime: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-  payStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  code: { fontSize: 12, color: colors.textSubtle, marginTop: 2 },
+  bookedRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bookedText: { fontSize: 13, color: colors.textSubtle },
+  bookedTime: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+  departChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 12, marginBottom: 14, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.primaryFaintest },
+  departText: { fontSize: 13, fontWeight: '600', color: colors.textDark },
+  stopRow: { flexDirection: 'row', gap: 10 },
+  stopIconCol: { width: 20, alignItems: 'center' },
+  stopLine: { flex: 1, width: 2, marginVertical: 3, borderRadius: 1, backgroundColor: colors.border },
+  stopInfo: { flex: 1, minWidth: 0 },
+  stopProvince: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+  stopWard: { marginTop: 2, fontSize: 13, color: colors.textSecondary },
+  stopAddress: { marginTop: 2, fontSize: 13, color: colors.textSubtle },
+  plate: { marginTop: 10, fontSize: 13, color: colors.textSubtle },
+  payRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  payChip: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+  payChipText: { fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  amountBox: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexShrink: 0 },
+  seatText: { fontSize: 13, color: colors.textSubtle },
+  totalText: { fontSize: 17, fontWeight: '700', color: colors.success },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, alignSelf: 'flex-start', flexShrink: 0 },
   badgeText: { fontSize: 12, fontWeight: '700' },
   separator: { height: 1, backgroundColor: colors.border, marginVertical: 12 },
-  metrics: { flexDirection: 'row', gap: 12 },
-  metric: { flex: 1 },
-  metricLabel: { fontSize: 12, color: colors.textSubtle, marginBottom: 3 },
-  metricValue: { fontSize: 14, fontWeight: '700' },
   cancelReason: { marginTop: 8, fontSize: 13, color: colors.dangerText },
   ratingStars: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   reviewButton: { flexDirection: 'row', gap: 5, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.primary, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
@@ -664,7 +659,6 @@ const styles = StyleSheet.create({
   reviewSubmitText: { color: '#fff', fontWeight: '700' },
 
   actionsRow: { marginTop: 12, flexDirection: 'row', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' },
-  route: { fontSize: 13, color: colors.textDark, marginTop: 4 },
   detailBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: '#d1d5db', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   completedActionButton: {},
   detailBtnText: { color: colors.textDark, fontSize: 14, fontWeight: '600' },

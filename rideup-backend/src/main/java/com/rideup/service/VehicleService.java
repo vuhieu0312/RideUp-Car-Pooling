@@ -157,7 +157,7 @@ public class VehicleService {
         log.info("Admin {} approved vehicleId={} driverProfile={}", adminUserId, vehicle.getId(), owner.getId());
         mailService.sendVehicleApproved(owner.getEmail(), owner.getFullName(), vehicle.getPlateNumber());
         realtimeService.notifyUser(owner, NotificationType.VEHICLE_APPROVED, "Phương tiện đã được duyệt",
-            "Xe " + vehicle.getPlateNumber() + " đã được duyệt và đang được sử dụng để tạo chuyến.", null, null, null);
+            "Xe " + vehicle.getPlateNumber() + " đã được duyệt\nXe này sẽ được dùng khi bạn tạo chuyến.", null, null, null);
         realtimeService.vehicleChanged(owner.getId());
         realtimeService.adminQueueChanged();
         return toResponse(vehicle);
@@ -175,7 +175,7 @@ public class VehicleService {
         log.info("Admin {} rejected vehicleId={} reason='{}'", adminUserId, vehicle.getId(), reason);
         mailService.sendVehicleRejected(owner.getEmail(), owner.getFullName(), vehicle.getPlateNumber(), reason);
         realtimeService.notifyUser(owner, NotificationType.VEHICLE_REJECTED, "Phương tiện bị từ chối",
-            "Xe " + vehicle.getPlateNumber() + " bị từ chối. Lý do: " + reason, null, null, null);
+            "Xe " + vehicle.getPlateNumber() + "\nLý do: " + reason, null, null, null);
         realtimeService.vehicleChanged(owner.getId());
         realtimeService.adminQueueChanged();
         return toResponse(vehicle);

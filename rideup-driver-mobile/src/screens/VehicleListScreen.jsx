@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deactivateVehicle, listMyVehicles, reuseVehicle } from '../api/api';
 import { useDialog } from '../components/AppDialog';
 import { useRealtimeRefresh } from '../realtime/useRealtime';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import { colors, FONT, shadow } from '../theme';
 import { formatDate, VEHICLE_STATUS, vehicleTypeLabel } from '../utils/driverForm';
 
 export default function VehicleListScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
   const dialog = useDialog();
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -75,16 +74,16 @@ export default function VehicleListScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-        <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.title} numberOfLines={1}>Phương tiện của tôi</Text>
+      <ScreenHeader
+        title="Phương tiện của tôi"
+        onBack={() => navigation.goBack()}
+        right={(
           <TouchableOpacity style={styles.changeBtn} activeOpacity={0.85} onPress={changeVehicle}>
             <Text style={styles.changeText}>{vehicles.length ? 'Đổi xe' : 'Thêm xe'}</Text>
           </TouchableOpacity>
-        </View>
+        )}
+      />
+      <ScrollView contentContainerStyle={{ paddingTop: 14, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
 
         <View style={styles.body}>
           {!!msg && (

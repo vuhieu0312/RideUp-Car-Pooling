@@ -10,7 +10,6 @@ import { useAuth } from '../auth/AuthContext';
 import { getDriverProfile, getEarningsStats, getDebtSummary, listMyTrips, countPendingBookings, listProvinces, resolveMediaUrl } from '../api/api';
 import { colors, FONT, HERO_IMAGE, shadow, typography } from '../theme';
 import { Text } from '../components/Typography';
-import Logo from '../components/Logo';
 
 export default function HomeScreen({ navigation }) {
   const { user } = useAuth();
@@ -69,7 +68,6 @@ export default function HomeScreen({ navigation }) {
           <View style={styles.heroOverlay} />
           <View style={styles.heroTop}>
             <View>
-              <Logo size="sm" />
               <Text style={styles.greeting}>Xin chào, {user?.fullName || 'tài xế'}</Text>
             </View>
             <TouchableOpacity

@@ -96,29 +96,29 @@ public class NotificationService {
         User driver = trip.getDriver();
         BookingStatus status = b.getStatus();
         String key = "booking:" + b.getId() + ":" + status.name();
-        String route = routeOf(trip);
-        String detail = route + " · " + timeOf(trip) + " · mã " + b.getBookingCode();
+        String tripLine = tripLine(trip);
         String reason = b.getCancelReason() == null || b.getCancelReason().isBlank()
             ? "" : "\nLý do: " + b.getCancelReason();
+        String passenger = (b.getPassengerName() != null && !b.getPassengerName().isBlank()
+            ? b.getPassengerName() : customer.getFullName()) + " · " + seats(b) + " ghế";
 
         switch (status) {
             case WAITING_DRIVER_APPROVAL -> send(notified, driver, NotificationType.BOOKING_REQUEST,
-                "Có yêu cầu đặt chỗ mới",
-                customer.getFullName() + " đặt " + seats(b) + " chỗ · " + detail, b, key);
+                "Có yêu cầu đặt chỗ mới", passenger + "\n" + tripLine, b, key);
             case CONFIRMED -> send(notified, customer, NotificationType.BOOKING_CONFIRMED,
-                "Tài xế đã xác nhận chuyến đi", detail, b, key);
+                "Tài xế đã xác nhận chuyến đi", tripLine + "\nHãy có mặt tại điểm đón đúng giờ.", b, key);
             case REJECTED_BY_DRIVER -> send(notified, customer, NotificationType.BOOKING_REJECTED,
-                "Tài xế đã từ chối đặt chỗ", detail + reason, b, key);
+                "Yêu cầu đặt chỗ bị từ chối", tripLine + reason, b, key);
             case CANCELLED_BY_USER -> send(notified, driver, NotificationType.BOOKING_CANCELED,
-                "Khách đã huỷ đặt chỗ", customer.getFullName() + " · " + detail, b, key);
+                "Khách đã huỷ yêu cầu đặt chỗ", passenger + "\n" + tripLine, b, key);
             case CANCELLED_BY_DRIVER -> send(notified, customer, NotificationType.BOOKING_CANCELED,
-                "Chuyến đi đã bị huỷ", detail + reason, b, key);
+                "Chuyến đi đã bị huỷ", tripLine + reason, b, key);
             case COMPLETED -> send(notified, customer, NotificationType.BOOKING_COMPLETED,
-                "Chuyến đi đã hoàn thành", detail + "\nHãy đánh giá tài xế của bạn.", b, key);
+                "Chuyến đi đã hoàn thành", tripLine + "\nHãy đánh giá tài xế của bạn.", b, key);
             case EXPIRED -> send(notified, customer, NotificationType.BOOKING_EXPIRED,
-                "Yêu cầu đặt chỗ đã hết hạn", detail, b, key);
+                "Yêu cầu đặt chỗ đã hết hạn", tripLine + reason, b, key);
             case CANCELLED_PAYMENT_FAILED -> send(notified, customer, NotificationType.PAYMENT_FAILED,
-                "Thanh toán không thành công", detail, b, key);
+                "Thanh toán không thành công", tripLine + "\nYêu cầu đặt chỗ đã bị huỷ.", b, key);
             default -> { }
         }
         return notified;
@@ -155,9 +155,18 @@ public class NotificationService {
     }
 
     public static String routeOf(Trip trip) {
-        String from = trip.getStartProvince() == null ? "?" : trip.getStartProvince().getName();
-        String to = trip.getEndProvince() == null ? "?" : trip.getEndProvince().getName();
+        String from = trip.getStartProvince() == null ? "?" : shortProvince(trip.getStartProvince().getName());
+        String to = trip.getEndProvince() == null ? "?" : shortProvince(trip.getEndProvince().getName());
         return from + " → " + to;
+    }
+
+    public static String tripLine(Trip trip) {
+        String time = timeOf(trip);
+        return time.isEmpty() ? routeOf(trip) : routeOf(trip) + " · " + time;
+    }
+
+    private static String shortProvince(String name) {
+        return name.replaceFirst("^(Tỉnh|Thành phố|TP\\.?)\\s+", "");
     }
 
     public static String timeOf(Trip trip) {

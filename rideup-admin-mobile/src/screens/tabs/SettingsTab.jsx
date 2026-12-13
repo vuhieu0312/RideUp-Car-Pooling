@@ -12,26 +12,26 @@ const GROUPS = [
   {
     key: 'debt',
     title: 'Hoa hồng và công nợ',
-    desc: 'Phí nền tảng thu trên mỗi chuyến và hạn mức nợ hoa hồng của tài xế. Hoa hồng được chốt theo từng chuyến lúc tạo chuyến.',
+    desc: 'Phí nền tảng thu trên mỗi chỗ khách đặt và mức nợ hoa hồng tối đa của tài xế. Tỉ lệ hoa hồng được chốt cho từng chuyến lúc tài xế tạo chuyến, nên đổi tỉ lệ không ảnh hưởng các chuyến đã tạo.',
     icon: 'cash-clock',
     color: accent.green,
     fields: [
-      { name: 'commissionPercent', label: 'Hoa hồng nền tảng', hint: 'Chỉ áp dụng cho chuyến tạo sau khi lưu', suffix: '%', min: 0, max: 50 },
-      { name: 'debtLimitVnd', label: 'Hạn mức nợ tối đa', hint: 'Số tiền tài xế được nợ phí nền tảng', suffix: 'đ', min: 0, max: 10_000_000, money: true },
+      { name: 'commissionPercent', label: 'Hoa hồng nền tảng', hint: 'Phần trăm thu trên tiền mỗi chỗ. Khách trả tiền mặt: cộng vào nợ của tài xế. Khách trả thẻ: trừ trước khi chuyển tiền cho tài xế. Chỉ áp dụng cho chuyến tạo sau khi lưu.', suffix: '%', min: 0, max: 50 },
+      { name: 'debtLimitVnd', label: 'Hạn mức nợ tối đa', hint: 'Nợ hoa hồng vượt mức này thì tài xế không tạo chuyến, không duyệt yêu cầu đặt chỗ và không bắt đầu chuyến được cho đến khi trả nợ.', suffix: 'đ', min: 0, max: 10_000_000, money: true },
     ],
   },
   {
     key: 'time',
     title: 'Thời gian',
-    desc: 'Các mốc chờ thanh toán, chờ duyệt và tự động huỷ. Thay đổi có hiệu lực ngay ở lần kiểm tra tiếp theo của hệ thống.',
+    desc: 'Các mốc thời gian cho thanh toán, duyệt, bắt đầu và huỷ chuyến. Việc tự hết hạn và tự huỷ do hệ thống kiểm tra khoảng mỗi phút một lần. Giá trị mới áp dụng ngay sau khi lưu.',
     icon: 'clock-outline',
     color: accent.blue,
     fields: [
-      { name: 'pendingPaymentMinutes', label: 'Chờ khách thanh toán', hint: 'Quá hạn thì đặt chỗ hết hiệu lực', suffix: 'phút', min: 5, max: 60 },
-      { name: 'waitingApprovalHours', label: 'Chờ tài xế duyệt', hint: 'Quá hạn thì yêu cầu đặt chỗ hết hạn', suffix: 'giờ', min: 1, max: 72 },
-      { name: 'startEarlyMinutes', label: 'Bắt đầu chuyến sớm', hint: 'Tài xế được bắt đầu trước giờ khởi hành', suffix: 'phút', min: 0, max: 120 },
-      { name: 'noShowCancelMinutes', label: 'Tự huỷ khi tài xế không chạy', hint: 'Tính từ giờ khởi hành', suffix: 'phút', min: 5, max: 180 },
-      { name: 'customerCancelBeforeMinutes', label: 'Khách huỷ yêu cầu đã duyệt', hint: 'Chậm nhất trước giờ khởi hành', suffix: 'phút', min: 0, max: 1440 },
+      { name: 'pendingPaymentMinutes', label: 'Chờ khách thanh toán', hint: 'Khách chọn trả bằng thẻ phải thanh toán xong trong thời gian này, quá hạn thì yêu cầu đặt chỗ tự hết hạn.', suffix: 'phút', min: 5, max: 60 },
+      { name: 'waitingApprovalHours', label: 'Chờ tài xế duyệt', hint: 'Tính từ lúc khách đặt chỗ. Tài xế không duyệt trong thời gian này thì yêu cầu tự hết hạn, khoản tạm giữ trên thẻ của khách được huỷ.', suffix: 'giờ', min: 1, max: 72 },
+      { name: 'startEarlyMinutes', label: 'Bắt đầu chuyến sớm', hint: 'Tài xế được bấm bắt đầu chuyến sớm nhất bao nhiêu phút trước giờ khởi hành. Khi chuyến bắt đầu, các yêu cầu còn chờ duyệt bị từ chối.', suffix: 'phút', min: 0, max: 120 },
+      { name: 'noShowCancelMinutes', label: 'Tự huỷ khi tài xế không chạy', hint: 'Quá giờ khởi hành chừng này phút mà tài xế chưa bắt đầu thì hệ thống tự huỷ chuyến và mọi yêu cầu đặt chỗ, khoản tạm giữ trên thẻ của khách được huỷ.', suffix: 'phút', min: 5, max: 180 },
+      { name: 'customerCancelBeforeMinutes', label: 'Khách huỷ yêu cầu đã duyệt', hint: 'Khách chỉ được huỷ yêu cầu đã được duyệt khi còn ít nhất chừng này phút trước giờ khởi hành. Yêu cầu chưa duyệt thì khách huỷ lúc nào cũng được.', suffix: 'phút', min: 0, max: 1440 },
     ],
   },
 ];
@@ -233,7 +233,7 @@ export default function SettingsTab({ config, onConfigChange, onMessage }) {
           </Button>
           <Button
             mode="contained"
-            buttonColor={accent.green}
+            buttonColor={colors.primary}
             loading={saving}
             disabled={!canSave}
             onPress={save}

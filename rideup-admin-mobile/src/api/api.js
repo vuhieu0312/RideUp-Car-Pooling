@@ -33,6 +33,7 @@ export const fileUrl = (path) => {
   if (!path) return '';
   return /^https?:/.test(path) ? path : `${baseURL}${path}`;
 };
+export const isPublicMediaUrl = (url) => !!url && !url.startsWith(baseURL);
 
 const api = axios.create({ baseURL, timeout: 30000 });
 

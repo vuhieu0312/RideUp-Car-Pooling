@@ -65,7 +65,7 @@ function ReportCard({ report, selected, onToggle, onReview, onAskApprove, onUnlo
       {pending && (
         <View style={styles.actions}>
           <Button mode="outlined" textColor={colors.danger} style={{ flex: 1 }} onPress={() => onReview(report.id, 'REJECTED')}>Từ chối</Button>
-          <Button mode="contained" buttonColor={accent.green} style={{ flex: 1 }} onPress={() => onAskApprove({ id: report.id })}>Duyệt</Button>
+          <Button mode="contained" buttonColor={colors.primary} style={{ flex: 1 }} onPress={() => onAskApprove({ id: report.id })}>Duyệt</Button>
         </View>
       )}
       {report.accountStatus === 'LOCKED' && (
@@ -118,7 +118,7 @@ export default function ReportsTab({
           <Text style={styles.bulkTitle}>Đã chọn {selected.length} khiếu nại</Text>
           <View style={styles.actions}>
             <Button mode="outlined" compact textColor={colors.danger} style={{ flex: 1 }} onPress={() => onBulk('REJECTED')}>Từ chối</Button>
-            <Button mode="contained" compact buttonColor={accent.green} style={{ flex: 1 }} onPress={() => onAskApprove({ bulk: true })}>Duyệt</Button>
+            <Button mode="contained" compact buttonColor={colors.primary} style={{ flex: 1 }} onPress={() => onAskApprove({ bulk: true })}>Duyệt</Button>
             <Button mode="text" compact onPress={() => onSelect([])}>Bỏ chọn</Button>
           </View>
         </Panel>

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Snackbar } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -11,6 +10,7 @@ import {
 import { useDebtPayment } from '../hooks/useDebtPayment';
 import { colors, FONT, shadow } from '../theme';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import { useDialog } from '../components/AppDialog';
 
 const fmtVnd = (n) => `${new Intl.NumberFormat('vi-VN').format(Math.round(Number(n || 0)))} đ`;
@@ -28,7 +28,6 @@ const DEBT_TYPE_LABEL = {
 };
 
 export default function PayoutScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
   const dialog = useDialog();
   const [data, setData] = useState(null);
   const [debtInfo, setDebtInfo] = useState(null);
@@ -111,15 +110,15 @@ export default function PayoutScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Công nợ & nhận tiền</Text>
-        <TouchableOpacity style={styles.statsBtn} onPress={() => navigation.navigate('Earnings')}>
-          <Text style={styles.statsText}>Thống kê</Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Công nợ & nhận tiền"
+        onBack={() => navigation.goBack()}
+        right={(
+          <TouchableOpacity style={styles.statsBtn} onPress={() => navigation.navigate('Earnings')}>
+            <Text style={styles.statsText}>Thống kê</Text>
+          </TouchableOpacity>
+        )}
+      />
 
       <ScrollView
         contentContainerStyle={{ padding: 14, paddingBottom: 40 }}

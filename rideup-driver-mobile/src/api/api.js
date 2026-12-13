@@ -33,6 +33,7 @@ export const resolveMediaUrl = (path) => {
   if (!path) return null;
   return /^https?:\/\//.test(path) ? path : `${baseURL}${path}`;
 };
+export const isPublicMediaUrl = (url) => !!url && !url.startsWith(baseURL);
 
 const api = axios.create({ baseURL, timeout: 30000 });
 

@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Snackbar } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { changePassword } from '../api/api';
 import { colors, FONT, shadow } from '../theme';
 import { Text, TextInput } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 
 function PasswordField({ label, value, onChangeText, visible, onToggle }) {
   return (
@@ -29,7 +29,6 @@ function PasswordField({ label, value, onChangeText, visible, onToggle }) {
 }
 
 export default function ChangePasswordScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
   const [form, setForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [show, setShow] = useState({ old: false, new: false, confirm: false });
   const [saving, setSaving] = useState(false);
@@ -66,12 +65,7 @@ export default function ChangePasswordScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Đổi mật khẩu</Text>
-      </View>
+      <ScreenHeader title="Đổi mật khẩu" onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
@@ -101,7 +95,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 12 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', ...shadow(2, 0.06, 6) },
   title: { flex: 1, fontFamily: FONT[700], fontSize: 20, color: colors.text },
-  content: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 40 },
+  content: { paddingHorizontal: 14, paddingTop: 14, paddingBottom: 40 },
   card: { padding: 16, borderRadius: 16, backgroundColor: 'white', ...shadow(6, 0.1, 18) },
   label: { fontFamily: FONT[600], marginBottom: 6, fontSize: 13, color: colors.textSecondary },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 14, backgroundColor: colors.surfaceMuted },

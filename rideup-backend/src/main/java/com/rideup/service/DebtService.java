@@ -85,6 +85,7 @@ public class DebtService {
         }
     }
 
+    //xác nhận đã nhận tiền mặt
     @Transactional
     public void accrueCashCommission(Payment payment, String driverUserId) {
         String bookingId = payment.getBooking().getId();
@@ -110,11 +111,18 @@ public class DebtService {
     }
 
     @Transactional
-    public BigDecimal offsetDebt(String driverUserId, BigDecimal net, String bookingId) {
+    public BigDecimal offsetDebt(String driverUserId, BigDecimal net, String bookingId) { //net: thu nhập ròng của tài xế từ booking
         Driver driver = driverRepository.findByIdForUpdate(driverUserId)
             .orElseThrow(() -> AppException.forbidden("Tài khoản chưa đăng ký hồ sơ tài xế"));
         BigDecimal debt = debtOf(driver);
-        BigDecimal deducted = debt.max(BigDecimal.ZERO).min(net.max(BigDecimal.ZERO));
+        BigDecimal deducted;
+        if (debt.compareTo(BigDecimal.ZERO) <= 0 || net.compareTo(BigDecimal.ZERO) <= 0) {
+            deducted = BigDecimal.ZERO; //không nợ thì khấu trừ =0
+        } else if (debt.compareTo(net) < 0) {
+            deducted = debt; //nợ nhỏ hơn thu nhập ròng thì khấu trừ bằng nợ (trừ hết nợ)
+        } else {
+            deducted = net; //nợ lớn hơn thu nhập ròng thì thì khấu trừ hết thu nhập ròng
+        }
         if (deducted.signum() <= 0) {
             return BigDecimal.ZERO;
         }

@@ -5,11 +5,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, Snackbar } from 'react-native-paper';
 import AuthAvatarImage from '../components/AuthAvatarImage';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { getMyProfile, resolveMediaUrl, uploadAvatar } from '../api/api';
 import { colors, FONT, shadow } from '../theme';
 import { Text } from '../components/Typography';
+import ScreenHeader from '../components/ScreenHeader';
 import { useDialog } from '../components/AppDialog';
 
 const GENDER_LABEL = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
@@ -17,7 +17,6 @@ const GENDER_LABEL = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
 export default function AccountScreen({ navigation }) {
   const dialog = useDialog();
   const { user, doLogout, updateUser } = useAuth();
-  const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState(user);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -73,13 +72,8 @@ export default function AccountScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-        <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <MaterialCommunityIcons name="arrow-left" size={20} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.title}>Tài khoản</Text>
-        </View>
+      <ScreenHeader title="Tài khoản" onBack={() => navigation.goBack()} />
+      <ScrollView contentContainerStyle={{ paddingTop: 14, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
 
         <View style={styles.profileCard}>
           <View style={styles.avatarRing}>

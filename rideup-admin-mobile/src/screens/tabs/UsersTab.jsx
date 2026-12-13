@@ -56,7 +56,7 @@ function AccountCard({ user, onDetail, onChangeStatus }) {
         <Button
           mode="contained"
           compact
-          buttonColor={user.accountStatus === 'ACTIVE' ? colors.danger : accent.green}
+          buttonColor={user.accountStatus === 'ACTIVE' ? colors.danger : colors.primary}
           style={styles.action}
           onPress={() => onChangeStatus(user)}
         >
