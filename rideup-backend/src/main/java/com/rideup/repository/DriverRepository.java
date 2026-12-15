@@ -5,6 +5,7 @@ import com.rideup.enums.DriverStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -39,4 +40,13 @@ public interface DriverRepository extends JpaRepository<Driver, String> {
     @Query("select count(d) > 0 from Driver d where d.id = :userId "
         + "and (d.cccdImageFront = :path or d.cccdImageBack = :path or d.gplxImage = :path)")
     boolean ownsDocument(@Param("userId") String userId, @Param("path") String path);
+
+
+    @Modifying
+    @Query("""
+    update Driver d
+    set d.totalDriverRides = coalesce(d.totalDriverRides, 0) + 1
+    where d.id = :driverId
+    """)
+    void incrementTotalDriverRides(@Param("driverId") String driverId);
 }
