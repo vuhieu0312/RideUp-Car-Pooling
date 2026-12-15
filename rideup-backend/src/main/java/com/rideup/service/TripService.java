@@ -334,10 +334,7 @@ public class TripService {
             realtimeService.bookingChanged(b);
         }
 
-        Driver driver = trip.getDriver();
-        int rides = driver.getTotalDriverRides() == null ? 0 : driver.getTotalDriverRides();
-        driver.setTotalDriverRides(rides + 1);
-        driverRepository.save(driver);
+        driverRepository.incrementTotalDriverRides(driverUserId);
 
         log.info("Driver {} completed trip {}", driverUserId, tripId);
         realtimeService.tripChanged(trip);
