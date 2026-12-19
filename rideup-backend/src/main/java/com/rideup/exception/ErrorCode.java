@@ -51,6 +51,7 @@ public enum ErrorCode {
     INVALID_PAYMENT_AMOUNT          (1048, "Số tiền thanh toán không hợp lệ",         HttpStatus.BAD_REQUEST),
     PAYMENT_STATUS_INVALID          (1049, "Trạng thái thanh toán không hợp lệ",     HttpStatus.BAD_REQUEST),
         SEARCH_DATE_IN_PAST             (1052, "Không thể tìm chuyến ở ngày đã qua",     HttpStatus.BAD_REQUEST),
+    BOOKING_STRIPE_TOO_EARLY        (1063, "Thanh toán bằng Thẻ (Stripe) chỉ áp dụng cho chuyến khởi hành trong vòng 6 ngày tới, vui lòng chọn Tiền mặt", HttpStatus.BAD_REQUEST),
     BOOKING_TRIP_DEPARTED           (1053, "Chuyến đã quá giờ khởi hành, không thể đặt chỗ", HttpStatus.BAD_REQUEST),
     CONNECT_NOT_READY               (1054, "Bạn chưa hoàn tất thiết lập tài khoản nhận tiền", HttpStatus.BAD_REQUEST),
     PAYOUT_NO_BALANCE               (1055, "Không có số dư khả dụng để rút",          HttpStatus.BAD_REQUEST),

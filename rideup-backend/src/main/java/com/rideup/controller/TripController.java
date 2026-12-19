@@ -71,7 +71,7 @@ public class TripController {
                 tripService.startTrip(tripId, currentUserId(auth)));
     }
 
-    // kết thúc chuyến thì capture tiền Stripe
+    // kết thúc chuyến thì capture tiền stripe
     @PostMapping("/{id}/complete")
     @PreAuthorize("hasRole('DRIVER')")
     public ApiResponse<TripResponse> complete(
@@ -82,7 +82,7 @@ public class TripController {
                 tripService.completeTrip(tripId, currentUserId(auth)));
     }
 
-    // huỷ chuyến thì hoàn tiền các booking Stripe đang active
+    // huỷ chuyến thì hoàn tiền các booking stripe
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasRole('DRIVER')")
     public ApiResponse<TripResponse> cancel(

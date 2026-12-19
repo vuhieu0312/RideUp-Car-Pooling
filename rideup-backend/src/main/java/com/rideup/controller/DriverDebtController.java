@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/driver/debt")
@@ -27,12 +26,6 @@ public class DriverDebtController {
     @GetMapping
     public ApiResponse<DebtService.Summary> summary(Authentication auth) {
         return ApiResponse.success(debtService.getSummary(currentUserId(auth)));
-    }
-
-    @PostMapping("/pay")
-    public ApiResponse<DebtService.DebtPaymentLink> payDebt(Authentication auth) {
-        String apiBase = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
-        return ApiResponse.success(debtService.createDebtPaymentLink(currentUserId(auth), apiBase));
     }
 
     @PostMapping("/pay-intent")

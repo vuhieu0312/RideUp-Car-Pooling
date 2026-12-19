@@ -1,0 +1,4 @@
+backend.env
+*.sql
+backend.jar
+__pycache__/

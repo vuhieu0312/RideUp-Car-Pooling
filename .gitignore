@@ -61,3 +61,10 @@ application-local.yml
 *.bak
 Thumbs.db
 CLAUDE.md
+# deploy AWS (file build và bí mật, không commit)
+deploy/aws/backend.jar
+deploy/aws-backend.tar.gz
+deploy/aws/__pycache__/
+deploy/aws/backend.env
+deploy/aws/.env
+tmp/

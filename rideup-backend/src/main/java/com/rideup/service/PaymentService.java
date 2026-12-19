@@ -191,24 +191,6 @@ public class PaymentService {
         return payment;
     }
 
-    @Transactional
-    public Payment markPaymentFailed(String paymentId, String reason, String userId) {
-        Payment payment = requireOwnPayment(paymentId, userId);
-
-        if (payment.getStatus() == PaymentStatus.PAID) {
-            throw new AppException(ErrorCode.PAYMENT_STATUS_INVALID);
-        }
-        if (payment.getStatus() == PaymentStatus.FAILED) {
-            return payment;
-        }
-
-        payment.setStatus(PaymentStatus.FAILED);
-        payment.setFailureReason(reason);
-        payment.setPaidAt(null);
-        log.info("Payment {} marked FAILED: {}", paymentId, reason);
-        return paymentRepository.save(payment);
-    }
-
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void capturePayment(String bookingId) {
         Payment payment = paymentRepository.findByBookingId(bookingId)
@@ -479,6 +461,7 @@ public class PaymentService {
             return;
         }
         payment.setStatus(PaymentStatus.HOLDING);
+        payment.setFailureReason(null);
         paymentRepository.save(payment);
 
         Booking booking = payment.getBooking();
@@ -513,14 +496,10 @@ public class PaymentService {
         paymentRepository.save(payment);
 
         Booking booking = payment.getBooking();
-        if (booking != null) {
-            if (booking.getStatus() == BookingStatus.CONFIRMED) {
-                booking.setStatus(BookingStatus.COMPLETED);
-            }
-            bookingRepository.save(booking);
-            realtimeService.bookingChanged(booking);
-        }
-        log.info("Webhook: payment {} → PAID (booking {})", paymentId, booking.getId());
+
+        log.info("Webhook: payment {} → PAID (booking {})",
+                paymentId,
+                booking != null ? booking.getId() : null);
     }
 
     protected void handlePaymentIntentFailed(Event event) {
@@ -532,15 +511,14 @@ public class PaymentService {
         }
         Payment payment = paymentRepository.findById(paymentId).orElse(null);
         if (payment == null) return;
-        if (payment.getStatus() == PaymentStatus.PAID || payment.getStatus() == PaymentStatus.VOIDED) {
-            log.debug("Payment {} already terminal ({}), skip failure", paymentId, payment.getStatus());
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            log.debug("Payment {} not PENDING ({}), skip failure", paymentId, payment.getStatus());
             return;
         }
         String reason = intent.getLastPaymentError() != null
             ? intent.getLastPaymentError().getMessage()
             : "Payment failed";
-        payment.setStatus(PaymentStatus.FAILED);
-        payment.setFailureReason(reason);
+        payment.setFailureReason(reason.length() > 500 ? reason.substring(0, 500) : reason);
         paymentRepository.save(payment);
 
         Booking booking = payment.getBooking();
@@ -548,7 +526,7 @@ public class PaymentService {
             // giữ nguyên status booking, admin xử lý; chỉ báo app tải lại trạng thái thanh toán
             realtimeService.bookingChanged(booking);
         }
-        log.info("Webhook: payment {} → FAILED ({})", paymentId, reason);
+        log.info("Webhook: payment {} attempt failed, still PENDING ({})", paymentId, reason);
     }
 
     protected void handlePaymentIntentCanceled(Event event) {

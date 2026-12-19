@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  jpa:
+    hibernate:
+      ddl-auto: ${DDL_AUTO:validate}
+    show-sql: false
+
+server:
+  forward-headers-strategy: framework
+  tomcat:
+    threads:
+      max: 30
+      min-spare: 3
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-token-expiration-ms: 900000
+    refresh-token-expiration-ms: 2592000000
+
+location:
+  seeding:
+    enabled: false
+
+stripe:
+  allow-unsigned-webhook: false

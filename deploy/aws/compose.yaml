@@ -1,0 +1,73 @@
+name: rideup
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '3'
+
+services:
+  mysql:
+    <<: *defaults
+    image: mysql:8.0
+    mem_limit: 640m
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Chạy init-env.sh trước}
+      MYSQL_DATABASE: rideup
+      MYSQL_USER: rideup
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Chạy init-env.sh trước}
+      TZ: Asia/Ho_Chi_Minh
+    command:
+      - --innodb-buffer-pool-size=128M
+      - --max-connections=40
+      - --performance-schema=OFF
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u rideup -D rideup -Nse "SELECT 1" >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  redis:
+    <<: *defaults
+    image: redis:7-alpine
+    mem_limit: 128m
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Chạy init-env.sh trước}
+    command:
+      - sh
+      - -c
+      - 'exec redis-server --requirepass "$$REDIS_PASSWORD" --maxmemory 64mb --maxmemory-policy noeviction --appendonly yes'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    <<: *defaults
+    image: mongo:7.0
+    mem_limit: 512m
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: rideup
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Chạy init-env.sh trước}
+    command: [mongod, --wiredTigerCacheSizeGB, '0.25']
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: [CMD-SHELL, 'mongosh --quiet --eval "quit(db.adminCommand({ping: 1}).ok ? 0 : 1)"']
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  mysql_data:
+  redis_data:
+  mongo_data:
