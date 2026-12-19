@@ -14,7 +14,6 @@ import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.PaymentIntentCreateParams;
-import com.stripe.param.checkout.SessionCreateParams;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -49,9 +48,6 @@ public class DebtService {
     @Value("${stripe.currency-code:vnd}")
     String currencyCode;
 
-    @Value("${stripe.connect.return-base-url:}")
-    String returnBaseUrl;
-
     @Value("${app.debt.history-size:30}")
     int historySize;
 
@@ -60,8 +56,6 @@ public class DebtService {
 
     public record Summary(BigDecimal debt, int feePercent, long debtLimit,
                           boolean paymentEnabled, List<TransactionItem> transactions) {}
-
-    public record DebtPaymentLink(String url, String sessionId, long amount) {}
 
     public record DebtPaymentIntent(String clientSecret, String paymentIntentId, long amount) {}
 
@@ -138,37 +132,6 @@ public class DebtService {
         log.info("Trừ nợ hoa hồng {} từ thu nhập booking {} của driver {}, nợ còn {}",
             deducted, bookingId, driverUserId, after);
         return deducted;
-    }
-
-    public DebtPaymentLink createDebtPaymentLink(String driverUserId, String apiBaseUrl) {
-        requireStripe();
-        Driver driver = driverService.requireApprovedDriver(driverUserId);
-        long amount = payableDebt(driver);
-
-        String base = (StringUtils.hasText(returnBaseUrl) ? returnBaseUrl : apiBaseUrl).replaceAll("/+$", "");
-        try {
-            Session session = Session.create(SessionCreateParams.builder()
-                .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl(base + "/public/debt/return")
-                .setCancelUrl(base + "/public/debt/cancel")
-                .addLineItem(SessionCreateParams.LineItem.builder()
-                    .setQuantity(1L)
-                    .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                        .setCurrency(currencyCode.toLowerCase())
-                        .setUnitAmount(amount)
-                        .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                            .setName("Thanh toán nợ hoa hồng RideUp")
-                            .build())
-                        .build())
-                    .build())
-                .putMetadata("type", DEBT_PAYMENT_TYPE)
-                .putMetadata("userId", driverUserId)
-                .build());
-            return new DebtPaymentLink(session.getUrl(), session.getId(), amount);
-        } catch (StripeException e) {
-            log.error("Tạo phiên thanh toán nợ lỗi (driver={}): {}", driverUserId, e.getMessage());
-            throw AppException.badRequest("Không tạo được phiên thanh toán nợ: " + e.getMessage());
-        }
     }
 
     public DebtPaymentIntent createDebtPaymentIntent(String driverUserId) {

@@ -66,18 +66,6 @@ public class PaymentController {
             PaymentResponse.from(paymentService.authorizePayment(paymentId, transactionId, currentUserId(auth))));
     }
 
-    @PostMapping("/{id}/failed")
-    public ApiResponse<PaymentResponse> markPaymentFailed(
-            @PathVariable("id") String paymentId,
-            @RequestBody(required = false) Map<String, String> request,
-            Authentication auth) {
-        String reason = (request == null || request.get("reason") == null)
-            ? "Payment failed"
-            : request.get("reason");
-        return ApiResponse.success("Payment marked as failed",
-            PaymentResponse.from(paymentService.markPaymentFailed(paymentId, reason, currentUserId(auth))));
-    }
-
     private String currentUserId(Authentication auth) {
         return ((UserDetails) auth.getPrincipal()).getUsername();
     }

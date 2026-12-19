@@ -46,7 +46,9 @@ export default function HomeScreen({ navigation }) {
   );
 
   const overLimit = !!debtInfo && Number(debtInfo.debt) > Number(debtInfo.debtLimit || 0);
-  const scheduled = trips.filter((t) => t.status === 'OPEN' || t.status === 'FULL');
+  const scheduled = trips
+    .filter((t) => t.status === 'OPEN' || t.status === 'FULL')
+    .sort((a, b) => new Date(a.departureTime) - new Date(b.departureTime));
 
   // initial: false để giữ AllTrips bên dưới cho nút quay lại
   const openTrip = (trip) => navigation.navigate('AllTripsTab', {

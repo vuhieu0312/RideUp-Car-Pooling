@@ -155,21 +155,18 @@ public class StripeConnectService {
 
             // lấy payout cũ hoặc tạo mới (chốt hoa hồng + cấn nợ)
             payout = startPayout(payment, driver);
-            if (DONE.contains(payout.getStatus())) return true; // đã xử lý rồi, tránh chuyển 2 lần
+            if (DONE.contains(payout.getStatus())) return true; // đã xử lý rồi, không chuyển 2 lần
 
-            // tính thực nhận của tài xế quy theo đơn vị tiền của balance transaction
-            BigDecimal net = payment.getAmount().subtract(payout.getCommissionAmount()); //tiền nhận VND
-            BigDecimal received = BigDecimal.valueOf(bt.getAmount()); //doanh thu tiền Stripe
-            BigDecimal share = received.multiply(net);   // net/amount(VND) = driverShare/received(tiền Stripe)
-            share = share.divide(payment.getAmount(), 0, RoundingMode.DOWN);
-            long driverShare = share.longValue();
-            if (driverShare <= 0) return false;
-
-            // trừ phần nợ đã cấn
+            // tiền tài xế thực nhận (VND) = phần tài xế − nợ đã cấn
+            BigDecimal net = payment.getAmount().subtract(payout.getCommissionAmount());
             BigDecimal netAfterDebt = net.subtract(payout.getDebtDeducted());
-            BigDecimal amount = BigDecimal.valueOf(driverShare).multiply(netAfterDebt);
-            amount = amount.divide(net, 0, RoundingMode.DOWN);
-            long transferAmount = amount.longValue(); //số tiền stripe sẽ chuyển cho tài xế
+            BigDecimal received = BigDecimal.valueOf(bt.getAmount()); // tiền Stripe ghi nhận (đơn vị balance transaction)
+
+            // quy sang đơn vị Stripe: netAfterDebt(VND) / amount(VND) = transferAmount / received
+            // chỉ làm tròn 1 lần; transfer phải cùng loại tiền với balance transaction
+            long transferAmount = received.multiply(netAfterDebt)
+                    .divide(payment.getAmount(), 0, RoundingMode.DOWN)
+                    .longValue(); // số tiền stripe sẽ chuyển cho tài xế
 
             // nợ ăn hết thu nhập thì không cần chuyển
             if (transferAmount <= 0) {

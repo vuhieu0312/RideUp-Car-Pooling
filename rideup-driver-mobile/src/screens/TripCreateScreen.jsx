@@ -72,7 +72,12 @@ export default function TripCreateScreen({ navigation }) {
     listMyVehicles()
       .then((vs) => {
         const active = (vs || []).find((v) => v.status === 'ACTIVE');
-        if (active?.seatCapacity) setCapacity(Number(active.seatCapacity));
+        if (active?.seatCapacity) {
+          const cap = Number(active.seatCapacity);
+          setCapacity(cap);
+          // mặc định số ghế = sức chứa của xe đang hoạt động
+          setForm((f) => ({ ...f, seatTotal: String(cap) }));
+        }
       })
       .catch(() => {});
   }, []);

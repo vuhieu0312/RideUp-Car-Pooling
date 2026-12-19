@@ -137,7 +137,7 @@ Demo:
 2. App khách đặt chuyến thanh toán **Stripe** bằng thẻ `4000 0000 0000 0077` (tiền khả dụng ngay; thẻ 4242 phải chờ ~2 ngày mới rút được).
 3. Tài xế duyệt → bắt đầu → **Kết thúc** chuyến → mở **Công nợ & nhận tiền**: thấy số dư Stripe → **Rút tiền**.
 
-Hoa hồng tiền mặt: khi tài xế bấm *Đã nhận tiền* ở booking thanh toán **tiền mặt**, hoa hồng (% do admin cấu hình) được cộng vào **khoản nợ hoa hồng** của tài xế (cột `driver.debt_amount`, số dương = đang nợ; mỗi biến động ghi ở bảng `debt_transaction`: `COMMISSION` dương, `DEBT_OFFSET` / `DEBT_PAYMENT` âm, `debt_after` = nợ sau giao dịch). Nợ vượt hạn mức (admin cấu hình) thì tài xế không tạo chuyến mới và không duyệt booking mới được cho tới khi trả nợ: Công nợ & nhận tiền → *Thanh toán nợ* (luôn trả đúng toàn bộ số nợ hiện tại, không nạp dư được; app native dùng PaymentSheet, web dùng Stripe Checkout). Khi tài xế đang nợ mà có chuyến Stripe hoàn thành, backend tự trừ nợ vào phần tiền chuyển cho tài xế (ghi ở bảng `driver_payout`: `commission_amount`, `debt_deducted`, `stripe_transfer_id`, `status`). Backend ghi nhận khoản trả nợ khi nhận webhook `checkout.session.completed` / `payment_intent.succeeded` (thêm các event này vào `stripe listen` / endpoint webhook), hoặc khi app tài xế gọi xác nhận lúc quay lại từ Stripe.
+Hoa hồng tiền mặt: khi tài xế bấm *Đã nhận tiền* ở booking thanh toán **tiền mặt**, hoa hồng (% do admin cấu hình) được cộng vào **khoản nợ hoa hồng** của tài xế (cột `driver.debt_amount`, số dương = đang nợ; mỗi biến động ghi ở bảng `debt_transaction`: `COMMISSION` dương, `DEBT_OFFSET` / `DEBT_PAYMENT` âm, `debt_after` = nợ sau giao dịch). Nợ vượt hạn mức (admin cấu hình) thì tài xế không tạo chuyến mới và không duyệt booking mới được cho tới khi trả nợ: Công nợ & nhận tiền → *Thanh toán nợ* (luôn trả đúng toàn bộ số nợ hiện tại, không nạp dư được; app native dùng PaymentSheet). Khi tài xế đang nợ mà có chuyến Stripe hoàn thành, backend tự trừ nợ vào phần tiền chuyển cho tài xế (ghi ở bảng `driver_payout`: `commission_amount`, `debt_deducted`, `stripe_transfer_id`, `status`). Backend ghi nhận khoản trả nợ khi nhận webhook `payment_intent.succeeded` (thêm các event này vào `stripe listen` / endpoint webhook), hoặc khi app tài xế gọi xác nhận lúc quay lại từ Stripe.
 
 ### Cấu hình hệ thống (admin)
 
@@ -215,6 +215,11 @@ Sau đó chạy lại backend. Muốn làm sạch hoàn toàn: `DROP DATABASE ri
 > **Lưu ý (refactor User → Admin/Customer/Driver):** `DriverProfile` đã gộp vào lớp `Driver` (kế thừa JOINED: `app_user` + bảng con `admin`/`customer`/`driver`), nên các script `db/` cũ nhắc tới `driver_profile` không còn dùng được. Cách nâng cấp duy nhất là **reset DB**: `DROP DATABASE rideup; CREATE DATABASE rideup CHARACTER SET utf8mb4;` (hoặc chạy lại `db/create_database.sql`) → chạy backend 1 lần để Hibernate tạo bảng → chạy `db/create-admin.sql`. Dữ liệu cũ sẽ mất.
 
 ---
+
+## Triển khai lên AWS EC2
+
+Xem [deploy/aws/README.md](deploy/aws/README.md): chạy MySQL, Redis, MongoDB, backend và Caddy (HTTPS) bằng Docker Compose.
+Build JAR cho server bằng `mvn -Paws clean package`. Khi deploy, điền `EXPO_PUBLIC_API_URL` trong `.env` của app; để trống thì dùng IP LAN như khi chạy local.
 
 ## Lỗi thường gặp
 

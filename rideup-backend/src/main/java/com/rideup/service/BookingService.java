@@ -113,6 +113,11 @@ public class BookingService {
             throw new AppException(ErrorCode.BOOKING_TRIP_DEPARTED);
         }
 
+        if (req.getPaymentMethod() == PaymentMethod.STRIPE && trip.getDepartureTime() != null
+                && trip.getDepartureTime().isAfter(LocalDateTime.now(TripService.VN_ZONE).plusDays(6))) {
+            throw new AppException(ErrorCode.BOOKING_STRIPE_TOO_EARLY);
+        }
+
         int seats = req.getSeatCount() == null ? 1 : req.getSeatCount();
 
         Set<BookingStatus> activeStatuses = EnumSet.of(

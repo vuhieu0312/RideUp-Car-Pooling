@@ -3,10 +3,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { DeviceEventEmitter } from 'react-native';
 
-// tự lấy base URL: web → localhost, native → IP LAN từ hostUri, cuối cùng là env/extra
+// ưu tiên EXPO_PUBLIC_API_URL; không có thì web → localhost, native → IP LAN từ hostUri
 const DEV_PORT = 8080;
 
 function resolveBaseUrl() {
+  const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (configuredUrl) return configuredUrl.replace(/\/+$/, '');
   if (typeof window !== 'undefined' && typeof window.document !== 'undefined') {
     return `http://${window.location.hostname || 'localhost'}:${DEV_PORT}/api`;
   }
@@ -16,9 +18,6 @@ function resolveBaseUrl() {
     if (host && host !== 'localhost' && host !== '127.0.0.1') {
       return `http://${host}:${DEV_PORT}/api`;
     }
-  }
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
   }
   const extra = Constants.expoConfig?.extra?.apiUrl;
   if (extra && extra !== `http://localhost:${DEV_PORT}/api`) {
