@@ -143,9 +143,31 @@ async function reverseGeocodeBigDataCloud(lat, lng) {
   return [...new Set(parts)].join(', ');
 }
 
+const VIETMAP_API_KEY = process.env.EXPO_PUBLIC_VIETMAP_API_KEY || '';
+
+async function reverseGeocodeVietmap(lat, lng) {
+  const res = await fetchWithTimeout(
+    `https://maps.vietmap.vn/api/reverse/v4?apikey=${VIETMAP_API_KEY}&lat=${lat}&lng=${lng}&display_type=2`,
+    REVERSE_TIMEOUT_MS,
+  );
+  if (!res.ok) throw new Error('vietmap not ok');
+  const data = await res.json();
+  const address = Array.isArray(data) ? data[0]?.display : null;
+  if (!address) throw new Error('vietmap empty');
+  return address;
+}
+
 async function reverseGeocode(lat, lng) {
   const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
   if (reverseCache.has(key)) return reverseCache.get(key);
+
+  if (VIETMAP_API_KEY) {
+    try {
+      const vietmapAddress = await reverseGeocodeVietmap(lat, lng);
+      cacheSet(reverseCache, key, vietmapAddress);
+      return vietmapAddress;
+    } catch (e) {}
+  }
 
   // gọi song song 3 nguồn, Nominatim về là dùng ngay, không đợi nguồn chậm nhất
   const address = await new Promise((resolve) => {
@@ -253,6 +275,94 @@ async function forwardGeocodeNominatim(q, biasLat, biasLng, signal) {
   return results;
 }
 
+const QUERY_ABBREVIATIONS = {
+  thcs: 'truong trung hoc co so',
+  thpt: 'truong trung hoc pho thong',
+  ubnd: 'uy ban nhan dan',
+  bv: 'benh vien',
+  dh: 'dai hoc',
+};
+
+function normalizeVi(text) {
+  return (text || '')
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function queryTokens(q) {
+  return normalizeVi(q)
+    .split(' ')
+    .flatMap((t) => (QUERY_ABBREVIATIONS[t] ? QUERY_ABBREVIATIONS[t].split(' ') : [t]))
+    .filter(Boolean);
+}
+
+function relevanceScore(tokens, phrase, item) {
+  const name = normalizeVi(item.primary);
+  const rest = normalizeVi(item.secondary);
+  let score = 0;
+  for (const t of tokens) {
+    if (name.includes(t)) score += 2;
+    else if (rest.includes(t)) score += 1;
+  }
+  if (phrase && name.includes(phrase)) score += 100;
+  return score;
+}
+
+async function forwardGeocodeVietmap(q, provinceLat, provinceLng, wardLat, wardLng, signal) {
+  const focusLat = Number.isFinite(wardLat) ? wardLat : provinceLat;
+  const focusLng = Number.isFinite(wardLng) ? wardLng : provinceLng;
+  const params = new URLSearchParams({ apikey: VIETMAP_API_KEY, text: q, display_type: '2' });
+  if (Number.isFinite(focusLat) && Number.isFinite(focusLng)) params.set('focus', `${focusLat},${focusLng}`);
+  if (Number.isFinite(provinceLat) && Number.isFinite(provinceLng)) {
+    params.set('circle_center', `${provinceLat},${provinceLng}`);
+    params.set('circle_radius', String(PROVINCE_RADIUS_KM * 1000));
+  }
+  const res = await fetchWithTimeout(
+    `https://maps.vietmap.vn/api/autocomplete/v4?${params.toString()}`,
+    FETCH_TIMEOUT_MS,
+    { signal },
+  );
+  if (!res.ok) throw new Error(`vietmap ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data)) throw new Error('vietmap invalid');
+  const hasFocus = params.has('focus');
+  const tokens = queryTokens(q);
+  const phrase = tokens.join(' ');
+  const mapped = data
+    .filter((item) => item.ref_id)
+    .map((item) => {
+      const distanceToWardKm = hasFocus && Number.isFinite(item.distance) ? item.distance : null;
+      return {
+        refId: item.ref_id,
+        primary: item.name || item.display || '—',
+        secondary: item.name ? item.address || '' : '',
+        fullAddress: item.display || [item.name, item.address].filter(Boolean).join(', '),
+        distanceToWardKm,
+        inWard: distanceToWardKm === null || distanceToWardKm <= WARD_RADIUS_KM,
+      };
+    });
+  return mapped
+    .map((item, index) => ({ item, index, score: relevanceScore(tokens, phrase, item) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map(({ item }) => item);
+}
+
+async function placeVietmap(refId) {
+  const res = await fetchWithTimeout(
+    `https://maps.vietmap.vn/api/place/v4?apikey=${VIETMAP_API_KEY}&refid=${encodeURIComponent(refId)}`,
+    FETCH_TIMEOUT_MS,
+  );
+  if (!res.ok) throw new Error('vietmap place not ok');
+  const data = await res.json();
+  if (!isValid(data?.lat, data?.lng)) throw new Error('vietmap place empty');
+  return { lat: data.lat, lng: data.lng, address: data.display };
+}
+
 async function forwardGeocode(query, provinceLat, provinceLng, wardLat, wardLng, signal) {
   const q = (query || '').trim();
   if (q.length < 3) return { results: [], failed: false };
@@ -261,6 +371,19 @@ async function forwardGeocode(query, provinceLat, provinceLng, wardLat, wardLng,
   if (forwardCache.has(cacheKey)) return { results: forwardCache.get(cacheKey), failed: false };
   const biasLat = Number.isFinite(provinceLat) ? provinceLat : wardLat;
   const biasLng = Number.isFinite(provinceLng) ? provinceLng : wardLng;
+
+  if (VIETMAP_API_KEY) {
+    try {
+      const vietmapResults = await forwardGeocodeVietmap(q, provinceLat, provinceLng, wardLat, wardLng, signal);
+      if (signal?.aborted) return { results: [], failed: false };
+      if (vietmapResults.length > 0) {
+        cacheSet(forwardCache, cacheKey, vietmapResults);
+        return { results: vietmapResults, failed: false };
+      }
+    } catch (e) {
+      if (signal?.aborted) return { results: [], failed: false };
+    }
+  }
 
   // gọi song song 2 nguồn, nguồn nào lỗi thì bỏ qua
   const settled = await Promise.allSettled([
@@ -422,12 +545,26 @@ export default function LocationMapPicker({
     searchTimerRef.current = setTimeout(() => runSearch(trimmed), 600);
   }, [lat, lng, onChange, runSearch]);
 
-  const pickSuggestion = useCallback((s) => {
+  const pickSuggestion = useCallback(async (s) => {
     if (abortCtrlRef.current) abortCtrlRef.current.abort();
-    reverseSeqRef.current += 1;
-    onChange?.({ lat: s.lat, lng: s.lng, addressText: s.primary });
+    const seq = ++reverseSeqRef.current;
     setSuggestions([]);
     setAddressSearch('idle');
+    if (!s.refId) {
+      onChange?.({ lat: s.lat, lng: s.lng, addressText: s.primary });
+      return;
+    }
+    setLocalError('');
+    setResolvingAddress(true);
+    try {
+      const place = await placeVietmap(s.refId);
+      if (seq !== reverseSeqRef.current) return;
+      onChange?.({ lat: place.lat, lng: place.lng, addressText: place.address || s.fullAddress || s.primary });
+    } catch {
+      if (seq === reverseSeqRef.current) setLocalError('Không lấy được vị trí của địa chỉ này. Vui lòng chọn địa chỉ khác hoặc ghim trên bản đồ.');
+    } finally {
+      if (seq === reverseSeqRef.current) setResolvingAddress(false);
+    }
   }, [onChange]);
 
   useEffect(() => () => {
@@ -581,25 +718,19 @@ export default function LocationMapPicker({
               </Text>
             </View>
           )}
-          {addressSearch === 'found_mixed' && (
-            <View style={styles.searchStatus}>
-              <MaterialCommunityIcons name="information-outline" size={14} color={colors.warning} />
-              <Text style={[styles.searchStatusText, { color: colors.warning }]}>Một số kết quả nằm ngoài phường/xã (gắn thẻ cam)</Text>
-            </View>
-          )}
           {suggestions.length > 0 && (
             <View style={styles.suggestionList}>
               {suggestions.map((s, i) => (
                 <TouchableOpacity
-                  key={`${s.lat}-${s.lng}-${i}`}
-                  style={[styles.suggestionItem, !s.inWard && styles.suggestionItemOut]}
+                  key={`${s.refId || `${s.lat}-${s.lng}`}-${i}`}
+                  style={styles.suggestionItem}
                   onPress={() => pickSuggestion(s)}
                   activeOpacity={0.7}
                 >
                   <MaterialCommunityIcons
                     name={iconForOsm(s.osmValue, s.type)}
                     size={16}
-                    color={s.inWard ? accentColor : colors.warning}
+                    color={accentColor}
                     style={styles.suggestionIcon}
                   />
                   <View style={{ flex: 1 }}>
@@ -608,11 +739,6 @@ export default function LocationMapPicker({
                       <Text style={styles.suggestionSecondary} numberOfLines={1}>{s.secondary}</Text>
                     )}
                   </View>
-                  {!s.inWard && (
-                    <View style={styles.outBadge}>
-                      <Text style={styles.outBadgeText}>Ngoài</Text>
-                    </View>
-                  )}
                   <MaterialCommunityIcons name="chevron-right" size={14} color={colors.textMuted} />
                 </TouchableOpacity>
               ))}

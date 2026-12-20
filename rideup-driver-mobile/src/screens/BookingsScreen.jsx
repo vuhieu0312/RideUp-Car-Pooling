@@ -36,7 +36,6 @@ const STATUS_META = {
   EXPIRED: { icon: 'timer-sand', label: 'Hết hạn', bg: colors.dangerBg, fg: colors.dangerText },
 };
 
-// nhóm theo việc tài xế cần làm, thứ tự cũng là ưu tiên khi tự chọn tab
 const FILTERS = [
   { key: 'PENDING', label: 'Chờ duyệt', statuses: ['WAITING_DRIVER_APPROVAL'], empty: 'Không có khách nào đang chờ bạn duyệt.' },
   { key: 'CONFIRMED', label: 'Đã nhận', statuses: ['CONFIRMED'], empty: 'Chưa có khách nào được duyệt.' },
@@ -65,18 +64,29 @@ export default function BookingsScreen({ navigation, route }) {
   const [reportError, setReportError] = useState('');
   const autoPicked = useRef(false);
 
+  const inFlight = useRef(false);
+  const reloadQueued = useRef(false);
+
   async function load() {
+    if (inFlight.current) {
+      reloadQueued.current = true;
+      return;
+    }
+    inFlight.current = true;
     try {
       setReportsLoaded(false);
-      const [all, conversations, unreadChats, submitted, received] = await Promise.all([
-        listDriverBookings(tripId),
+      const sidePromise = Promise.all([
         listMyConversations().catch(() => []),
-        loadUnreadChatBookingIds(),
+        loadUnreadChatBookingIds().catch(() => new Set()),
         listSubmittedComplaints().catch(() => []),
         listReceivedComplaints().catch(() => []),
       ]);
-      setChatUnread(unreadChats);
+      const all = await listDriverBookings(tripId);
       setBookings(all || []);
+      setLoading(false);
+      setRefreshing(false);
+      const [conversations, unreadChats, submitted, received] = await sidePromise;
+      setChatUnread(unreadChats);
       setConversationByBooking(Object.fromEntries(
         conversations.map((conversation) => [conversation.bookingId, conversation]),
       ));
@@ -88,6 +98,11 @@ export default function BookingsScreen({ navigation, route }) {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      inFlight.current = false;
+      if (reloadQueued.current) {
+        reloadQueued.current = false;
+        load();
+      }
     }
   }
 
@@ -102,7 +117,7 @@ export default function BookingsScreen({ navigation, route }) {
 
   useEffect(() => {
     if (!actionMsg) return undefined;
-    const timer = setTimeout(() => setActionMsg(''), 3000);
+    const timer = setTimeout(() => setActionMsg(''), 1500);
     return () => clearTimeout(timer);
   }, [actionMsg]);
 
@@ -131,6 +146,7 @@ export default function BookingsScreen({ navigation, route }) {
   async function doConfirm(b) {
     try {
       await confirmBooking(b.id);
+      setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, status: 'CONFIRMED' } : x)));
       setActionMsg('Đã xác nhận yêu cầu đặt chỗ');
       load();
     } catch (e) {
@@ -336,6 +352,7 @@ export default function BookingsScreen({ navigation, route }) {
                 <View style={styles.bookingSummary}>
                   <Text style={styles.customerName}>{b.userName || '—'}</Text>
                   <Text style={styles.seatText}>{b.seatCount} ghế</Text>
+                  {!!b.bookingCode && <Text style={styles.codeText} numberOfLines={1}>Mã: {b.bookingCode}</Text>}
                   <Text style={styles.totalText}>Tổng tiền: <Text style={styles.totalValue}>{fmtMoney(b.totalAmount)}</Text></Text>
                   {!!b.customerPhone && (
                     <View style={styles.phoneInline}>
@@ -483,6 +500,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 20, fontFamily: FONT[700], color: colors.primaryAccent },
   customerName: { fontSize: 16, fontFamily: FONT[700], color: colors.text },
   seatText: { marginTop: 2, fontSize: 14, fontFamily: FONT[600], color: colors.textDark },
+  codeText: { marginTop: 2, fontSize: 13, fontFamily: FONT[600], color: colors.textSecondary },
   totalText: { marginTop: 2, fontSize: 14, color: colors.textSecondary },
   totalValue: { fontFamily: FONT[700], color: colors.success },
   phoneInline: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },

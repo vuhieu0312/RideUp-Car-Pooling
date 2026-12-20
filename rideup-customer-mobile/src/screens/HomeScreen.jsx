@@ -75,15 +75,39 @@ export default function HomeScreen({ navigation }) {
 
   useEffect(() => {
     setPickupWardId('');
-    if (fromProvinceId) listWards(fromProvinceId).then(setPickupWards).catch(() => setPickupWards([]));
-    else setPickupWards([]);
+    setPickupWards([]);
+    if (!fromProvinceId) return undefined;
+    let stale = false;
+    listWards(fromProvinceId)
+      .then((list) => { if (!stale) setPickupWards(list); })
+      .catch(() => { if (!stale) setPickupWards([]); });
+    return () => { stale = true; };
   }, [fromProvinceId]);
 
   useEffect(() => {
     setDropoffWardId('');
-    if (toProvinceId) listWards(toProvinceId).then(setDropoffWards).catch(() => setDropoffWards([]));
-    else setDropoffWards([]);
+    setDropoffWards([]);
+    if (!toProvinceId) return undefined;
+    let stale = false;
+    listWards(toProvinceId)
+      .then((list) => { if (!stale) setDropoffWards(list); })
+      .catch(() => { if (!stale) setDropoffWards([]); });
+    return () => { stale = true; };
   }, [toProvinceId]);
+
+  function resetSearch() {
+    setFromProvinceId('');
+    setToProvinceId('');
+    setPickupWardId('');
+    setDropoffWardId('');
+    setPickupWards([]);
+    setDropoffWards([]);
+    setDate(todayIso());
+    setSearchError('');
+    setTrips([]);
+    setSearched(false);
+    setPickerOpen(null);
+  }
 
   async function searchTripsAction() {
     const from = provinces.find((p) => p.id === fromProvinceId);
@@ -174,8 +198,11 @@ export default function HomeScreen({ navigation }) {
 
         {/* Search panel */}
         <View style={[styles.panel, !!nextBooking && styles.panelSecond]}>
-          <View style={styles.panelHeading}>
+          <View style={[styles.sectionHeading, styles.panelHeading]}>
             <Text style={styles.panelTitle}>Tìm chuyến xe ghép</Text>
+            <TouchableOpacity style={styles.refreshButton} onPress={resetSearch}>
+              <Text style={styles.refreshLink}>Làm mới</Text>
+            </TouchableOpacity>
             {/* <Text style={styles.panelHint}>Chỉ cần chọn tỉnh, khu vực là tùy chọn</Text> */}
           </View>
 
@@ -200,7 +227,7 @@ export default function HomeScreen({ navigation }) {
             title="Chọn xã/phường đón"
             sectionTitle="Khu vực"
             value={pickupWardId}
-            options={pickupWards.length ? [{ id: '', name: 'Tất cả khu vực' }, ...pickupWards] : []}
+            options={fromProvinceId && pickupWards.length ? [{ id: '', name: 'Tất cả khu vực' }, ...pickupWards] : []}
             isOpen={pickerOpen === 'pickup'}
             onOpenMenu={() => setPickerOpen('pickup')}
             onCloseMenu={() => setPickerOpen(null)}
@@ -230,7 +257,7 @@ export default function HomeScreen({ navigation }) {
             title="Chọn xã/phường trả"
             sectionTitle="Khu vực"
             value={dropoffWardId}
-            options={dropoffWards.length ? [{ id: '', name: 'Tất cả khu vực' }, ...dropoffWards] : []}
+            options={toProvinceId && dropoffWards.length ? [{ id: '', name: 'Tất cả khu vực' }, ...dropoffWards] : []}
             isOpen={pickerOpen === 'dropoff'}
             onOpenMenu={() => setPickerOpen('dropoff')}
             onCloseMenu={() => setPickerOpen(null)}

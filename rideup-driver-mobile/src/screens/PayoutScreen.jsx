@@ -24,7 +24,7 @@ const fmtDateTime = (s) => {
 const DEBT_TYPE_LABEL = {
   DEBT_PAYMENT: () => 'Thanh toán nợ',
   COMMISSION: (t) => `Hoa hồng tiền mặt ${t.bookingCode || ''}`,
-  DEBT_OFFSET: (t) => `Trừ nợ từ chuyến ${t.bookingCode || ''}`,
+  DEBT_OFFSET: (t) => `Trừ nợ từ đặt chỗ ${t.bookingCode || ''}`,
 };
 
 export default function PayoutScreen({ navigation }) {
@@ -234,15 +234,15 @@ export default function PayoutScreen({ navigation }) {
               <View style={styles.listCard}>
                 {data.earnings.map((e, i, arr) => (
                   <View key={i} style={[styles.listRow, i < arr.length - 1 && styles.listBorder]}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={styles.rowTitle}>{e.bookingCode}</Text>
-                      <Text style={styles.sub}>{fmtDateTime(e.paidAt)}</Text>
+                    <View style={{ flexShrink: 0 }}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>{e.bookingCode}</Text>
+                      <Text style={styles.sub} numberOfLines={1}>{fmtDateTime(e.paidAt)}</Text>
                     </View>
-                    <View style={{ alignItems: 'flex-end' }}>
+                    <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end', marginLeft: 12 }}>
                       <Text style={[styles.amount, { color: '#059669' }]}>
                         +{fmtVnd(Number(e.fare) - Number(e.platformFee) - Number(e.debtDeducted || 0))}
                       </Text>
-                      <Text style={styles.sub}>
+                      <Text style={[styles.sub, { textAlign: 'right' }]}>
                         Cước {fmtVnd(e.fare)} · phí {fmtVnd(e.platformFee)}
                         {Number(e.debtDeducted) > 0 ? ` · trừ nợ ${fmtVnd(e.debtDeducted)}` : ''}
                       </Text>

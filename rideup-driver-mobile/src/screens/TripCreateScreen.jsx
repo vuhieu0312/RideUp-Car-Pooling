@@ -39,6 +39,7 @@ export default function TripCreateScreen({ navigation }) {
   }, []);
 
   // xoá danh sách cũ ngay khi đổi tỉnh, bỏ qua response của tỉnh trước nếu về muộn
+  //lấy danh sách phường đón bằng id tỉnh đón
   useEffect(() => {
     let alive = true;
     setPickupWards([]);
@@ -50,6 +51,8 @@ export default function TripCreateScreen({ navigation }) {
     return () => { alive = false; };
   }, [form.startProvinceId]);
 
+
+  //lấy danh sách phường trả bằng id tỉnh trả
   useEffect(() => {
     let alive = true;
     setDropoffWards([]);

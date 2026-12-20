@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import {
@@ -48,12 +48,18 @@ export default function AllTripsScreen({ navigation }) {
   const [receivedComplaints, setReceivedComplaints] = useState([]);
   const [reportsLoaded, setReportsLoaded] = useState(false);
 
+  const loadedWardProvinces = useRef(new Set());
+
   async function loadWardNames(list) {
-    const provinceIds = [...new Set(list.flatMap((t) => [t.startProvinceId, t.endProvinceId]).filter(Boolean))];
-    const results = await Promise.all(provinceIds.map((id) => listWards(id).catch(() => [])));
+    const provinceIds = [...new Set(list.flatMap((t) => [t.startProvinceId, t.endProvinceId]).filter(Boolean))]
+      .filter((id) => !loadedWardProvinces.current.has(id));
+    if (provinceIds.length === 0) return;
+    const results = await Promise.all(provinceIds.map((id) => listWards(id)
+      .then((wards) => { loadedWardProvinces.current.add(id); return wards; })
+      .catch(() => [])));
     const map = {};
     results.flat().forEach((w) => { map[w.id] = w.name; });
-    setWardNames(map);
+    setWardNames((prev) => ({ ...prev, ...map }));
   }
 
   function load(silent = false) {
@@ -83,7 +89,7 @@ export default function AllTripsScreen({ navigation }) {
       const updated = res?.data;
       setTrips((prev) => prev.map((x) => (x.id === t.id ? { ...x, ...(updated || {}), status: updated?.status || 'STARTED' } : x)));
       setActionMsg(`Đã bắt đầu chuyến ${t.id.slice(0, 6)}…`);
-      load();
+      load(true);
     } catch (e) {
       setActionMsg(`${e.response?.data?.message || 'Lỗi bắt đầu'}`);
     }
@@ -100,8 +106,9 @@ export default function AllTripsScreen({ navigation }) {
 
     try {
       await completeTrip(t.id);
+      setTrips((prev) => prev.map((x) => (x.id === t.id ? { ...x, status: 'COMPLETED' } : x)));
       setActionMsg(`Đã kết thúc chuyến ${t.id.slice(0, 6)}…`);
-      load();
+      load(true);
     } catch (e) {
       setActionMsg(`${e.response?.data?.message || 'Lỗi kết thúc'}`);
     }
@@ -135,7 +142,7 @@ export default function AllTripsScreen({ navigation }) {
 
   useEffect(() => {
     if (!actionMsg) return undefined;
-    const timer = setTimeout(() => setActionMsg(''), 3000);
+    const timer = setTimeout(() => setActionMsg(''), 1500);
     return () => clearTimeout(timer);
   }, [actionMsg]);
 

@@ -100,7 +100,7 @@ export default function MyBookingsScreen({ navigation }) {
 
   useEffect(() => {
     if (!actionMsg) return undefined;
-    const t = setTimeout(() => setActionMsg(''), 3000);
+    const t = setTimeout(() => setActionMsg(''), 1500);
     return () => clearTimeout(t);
   }, [actionMsg]);
 
